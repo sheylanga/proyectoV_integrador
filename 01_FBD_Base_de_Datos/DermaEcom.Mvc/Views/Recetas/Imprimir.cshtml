@@ -1,0 +1,122 @@
+@model DermaEcom.Mvc.Models.ViewModels.RecetaImpresionVm
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Receta Digital @Model.CodigoVerificacion — DermaCare</title>
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; color: #1f2937; background: #f3f4f6; margin: 0; padding: 24px; }
+        .rx-sheet { max-width: 820px; margin: 0 auto; background: #fff; border: 1px solid #d1d5db; border-radius: 10px; padding: 32px; box-shadow: 0 8px 24px rgba(0,0,0,0.06); }
+        .rx-header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #0f766e; padding-bottom: 16px; margin-bottom: 20px; }
+        .rx-brand h1 { margin: 0; font-size: 1.5rem; color: #0f766e; }
+        .rx-brand p { margin: 4px 0 0; font-size: 0.85rem; color: #6b7280; }
+        .rx-meta { text-align: right; font-size: 0.86rem; }
+        .rx-meta code { background: #ecfeff; color: #0f766e; padding: 3px 8px; border-radius: 4px; font-weight: 700; }
+        .rx-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 14px; margin-bottom: 20px; font-size: 0.9rem; }
+        table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.9rem; }
+        th, td { border-bottom: 1px solid #e5e7eb; padding: 10px 8px; text-align: left; vertical-align: top; }
+        th { background: #f0fdfa; color: #0f766e; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.03em; }
+        .rx-notes { background: #ecfdf5; border-left: 4px solid #059669; padding: 12px 16px; margin-top: 20px; border-radius: 4px; }
+        .rx-splits { background: #eff6ff; border-left: 4px solid #2563eb; padding: 12px 16px; margin-top: 14px; border-radius: 4px; font-size: 0.88rem; }
+        .rx-footer { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 36px; padding-top: 16px; border-top: 1px dashed #d1d5db; font-size: 0.82rem; color: #6b7280; }
+        .sign-line { width: 240px; border-top: 1px solid #374151; padding-top: 6px; text-align: center; color: #111827; font-weight: 600; }
+        .print-bar { max-width: 820px; margin: 0 auto 14px; display: flex; justify-content: flex-end; gap: 10px; }
+        .btn { padding: 8px 16px; border-radius: 6px; border: 1px solid #0f766e; cursor: pointer; font-weight: 600; text-decoration: none; font-size: 0.9rem; }
+        .btn-primary { background: #0f766e; color: #fff; }
+        .btn-outline { background: #fff; color: #0f766e; }
+        @@media print {
+            body { background: #fff; padding: 0; }
+            .rx-sheet { border: none; box-shadow: none; padding: 0; }
+            .print-bar { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="print-bar">
+        <a asp-action="Index" class="btn btn-outline">← Volver a Recetas</a>
+        <button type="button" class="btn btn-primary" onclick="window.print()">Imprimir / Guardar PDF</button>
+    </div>
+
+    <section class="rx-sheet">
+        <header class="rx-header">
+            <div class="rx-brand">
+                <h1>DermaCare Clínica Dermatológica</h1>
+                <p>Receta Digital Verificada (Rx) · Cumplimiento COFEPRIS &amp; LFPDPPP</p>
+            </div>
+            <div class="rx-meta">
+                <div>Folio Orden: <strong>@Model.FolioOrden</strong></div>
+                <div>Fecha: @Model.FechaEmision.ToString("yyyy-MM-dd HH:mm")</div>
+                <div style="margin-top:4px;">Verificación: <code>@Model.CodigoVerificacion</code></div>
+            </div>
+        </header>
+
+        <div class="rx-grid">
+            <div><strong>Paciente:</strong> @Model.PacienteNombre</div>
+            <div><strong>Estado de Orden:</strong> @Model.EstadoOrden (@Model.EstadoSurtido)</div>
+            <div><strong>Tipo de Piel:</strong> @Model.TipoPiel (Oleosidad: @Model.NivelOleosidad)</div>
+            <div><strong>Sensibilidad Solar:</strong> @Model.SensibilidadSolar · Empaque Eco: @(Model.EmpaqueEcologico ? "Sí" : "No")</div>
+        </div>
+
+        <h2 style="font-size:1.05rem; margin:0 0 8px; color:#115e59;">Medicamentos y Fórmulas Prescritas</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>SKU</th>
+                    <th>Producto</th>
+                    <th>Cant.</th>
+                    <th>Principios Activos INCI</th>
+                    <th>Indicaciones de Aplicación (Modo de Empleo)</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.ProductosRx)
+                {
+                    <tr>
+                        <td><code>@item.SkuCodigo</code></td>
+                        <td><strong>@item.NombreComercial</strong><br /><small>@item.Presentacion</small></td>
+                        <td>@item.Cantidad</td>
+                        <td>@item.PrincipiosActivos</td>
+                        <td>@item.ModoEmpleo</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        <div class="rx-notes">
+            <strong>Indicaciones Clínicas Adicionales:</strong>
+            <p style="margin:6px 0 0;">
+                @(string.IsNullOrWhiteSpace(Model.IndicacionesMedicas)
+                    ? "Seguir dosificación estándar indicada en etiqueta clínica y utilizar fotoprotección FPS 50+ diariamente."
+                    : Model.IndicacionesMedicas)
+            </p>
+        </div>
+
+        @if (Model.SplitsDespacho.Count > 0)
+        {
+            <div class="rx-splits">
+                <strong>Trazabilidad de Surtido en Almacén (Splits):</strong>
+                <ul style="margin:6px 0 0 18px; padding:0;">
+                    @foreach (var sp in Model.SplitsDespacho)
+                    {
+                        <li><code>@sp.SubFolioSplit</code> — Estado: <strong>@sp.EstadoSplit</strong> (@sp.FechaCreacion.ToString("yyyy-MM-dd HH:mm"))</li>
+                    }
+                </ul>
+            </div>
+        }
+
+        <footer class="rx-footer">
+            <div>
+                <div>Documento digital generado electrónicamente por DermaCare MVC.</div>
+                <div>Válido para dispensación y trazabilidad sanitaria de lote.</div>
+            </div>
+            <div class="sign-line">
+                Dirección Médica Dermatológica DermaCare
+            </div>
+        </footer>
+    </section>
+</body>
+</html>

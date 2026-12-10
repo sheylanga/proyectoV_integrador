@@ -1,0 +1,45 @@
+@model DermaEcom.Mvc.Models.ViewModels.RestablecerPasswordVm
+@{
+    ViewData["Title"] = "Recuperar Contraseña";
+}
+
+<div class="grid-2">
+    <article class="card">
+        <h2>1. Solicitar Token de Recuperación</h2>
+        <p class="muted">Genera un código de verificación temporal (30 minutos) en <code>seguridad.tokens_recuperacion</code>.</p>
+        <form asp-action="SolicitarRecuperacion" method="post" class="form-stack">
+            @Html.AntiForgeryToken()
+            <label>
+                Correo electrónico registrado
+                <input type="email" name="email" value="@Model.Email" required placeholder="usuario@dermacare.mx" />
+            </label>
+            <button type="submit" class="btn btn-secondary">Generar Código de Recuperación</button>
+        </form>
+    </article>
+
+    <article class="card">
+        <h2>2. Restablecer Contraseña</h2>
+        <p class="muted">Valida el código emitido y actualiza tu credencial en <code>seguridad.historial_passwords</code> (PBKDF2-SHA512).</p>
+        <form asp-action="RestablecerPassword" method="post" class="form-stack">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="All"></div>
+
+            <label>
+                Correo electrónico
+                <input asp-for="Email" type="email" required placeholder="usuario@dermacare.mx" />
+            </label>
+            <label>
+                Código / Token de recuperación
+                <input asp-for="Token" type="text" required placeholder="DERMA-123456" />
+            </label>
+            <label>
+                Nueva contraseña (mínimo 8 caracteres)
+                <input asp-for="NuevaPassword" type="password" minlength="8" required placeholder="••••••••" />
+            </label>
+            <button type="submit" class="btn btn-primary">Actualizar Contraseña</button>
+        </form>
+        <div class="mt-12">
+            <a asp-action="Login" class="muted">← Volver al inicio de sesión</a>
+        </div>
+    </article>
+</div>

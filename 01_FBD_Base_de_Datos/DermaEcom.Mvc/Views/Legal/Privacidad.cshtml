@@ -1,0 +1,71 @@
+@{
+    ViewData["Title"] = "Aviso de Privacidad Integral (LFPDPPP)";
+}
+
+<article class="card">
+    <div class="card-header-row">
+        <div>
+            <h2>Aviso de Privacidad Integral — LFPDPPP</h2>
+            <p class="muted" style="margin:4px 0 0;">
+                Versión <code>v2026.1-LFPDPPP</code> · Conforme a la LFPDPPP (DOF 20 de marzo de 2025) y Art. 16 Constitucional
+            </p>
+        </div>
+        <div class="query-buttons">
+            <button type="button" class="btn btn-outline btn-sm" onclick="window.print()">Imprimir / PDF</button>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <a asp-controller="Perfil" asp-action="Index" class="btn btn-primary btn-sm">Ir a Mi Perfil y Derechos ARCO</a>
+            }
+            else
+            {
+                <a asp-controller="Catalogo" asp-action="Index" class="btn btn-primary btn-sm">Volver al Catálogo</a>
+            }
+        </div>
+    </div>
+
+    <div class="legal-doc">
+        <section>
+            <h3>I. Identidad y Domicilio del Responsable</h3>
+            <p>
+                <strong>CRIOSEL DERMOCOSMÉTICA Y SALUD DIGITAL S.A.P.I. DE C.V.</strong> (operadora de la plataforma <strong>DERMA-ECOM</strong>),
+                con domicilio en Av. Tecnológico #1200, Col. Tecnológico, C.P. 25700, Monclova, Coahuila de Zaragoza, México,
+                es responsable del tratamiento y protección de tus datos personales bajo supervisión de la Secretaría Anticorrupción y Buen Gobierno (SABG).
+            </p>
+        </section>
+
+        <section>
+            <h3>II. Datos Personales y Datos Sensibles Recabados</h3>
+            <ul>
+                <li><strong>Identificación y Contacto:</strong> Nombre completo, correo electrónico, teléfono, fecha de nacimiento, género, RFC, CURP y domicilios de entrega/facturación.</li>
+                <li><strong>Patrimoniales y Fiscales:</strong> Datos fiscales SAT CFDI 4.0 y tokens cifrados de pasarela PCI-DSS (nunca almacenamos tu número completo de tarjeta PAN ni tu CVV).</li>
+                <li><strong>Datos Personales Sensibles (Salud Cutánea):</strong> Biotipo de piel, sensibilidad solar, oleosidad, afecciones dermatológicas declaradas y reportes de reacción adversa (RAM). Solo se tratan previo consentimiento expreso e informado.</li>
+            </ul>
+        </section>
+
+        <section>
+            <h3>III. Finalidades Primarias y Secundarias</h3>
+            <p>
+                <strong>Finalidades Primarias:</strong> Autenticación segura (<code>PBKDF2-SHA512</code>), filtrado de ingredientes incompatibles, surtido FEFO y envíos, timbrado CFDI 4.0 y farmacovigilancia COFEPRIS.<br />
+                <strong>Finalidades Secundarias (Opcionales):</strong> Envío de promociones, cupones y recordatorios de rutina. Puedes desactivarlas en todo momento desde <a asp-controller="Perfil" asp-action="Index">Preferencias de Comunicación</a> o escribiendo a <code>privacidad@criosel.com.mx</code>.
+            </p>
+        </section>
+
+        <section>
+            <h3>IV. Transferencias Legales y Operativas</h3>
+            <p>
+                Tus datos únicamente se comparten sin requerir consentimiento adicional con el <strong>SAT / PAC</strong> (timbrado CFDI 4.0),
+                <strong>COFEPRIS / CNFV</strong> (farmacovigilancia), <strong>pasarelas bancarias tokenizadas</strong> y <strong>empresas de paquetería</strong> para entrega física de pedidos.
+            </p>
+        </section>
+
+        <section>
+            <h3>V. Derechos ARCO, Plazos Legales y Conservación (Soft Delete)</h3>
+            <p>
+                Puedes ejercer tus derechos de <strong>Acceso, Rectificación, Cancelación y Oposición (ARCO)</strong> directamente en tu panel de
+                <a asp-controller="Perfil" asp-action="Index">Perfil Cutáneo y ARCO</a> o enviando solicitud a <code>derechos.arco@criosel.com.mx</code>.
+                Plazos de respuesta: máximo <strong>20 días hábiles</strong> para determinar procedencia y <strong>15 días hábiles</strong> para hacerla efectiva.
+                Por mandato fiscal (Art. 30 CFF) y sanitario (COFEPRIS), los registros fiscales se conservan bloqueados 5 años y los expedientes sanitarios 10 años bajo borrado lógico (<code>activo = 0</code>).
+            </p>
+        </section>
+    </div>
+</article>

@@ -1,0 +1,456 @@
+@model DermaEcom.Mvc.Models.ViewModels.ComprasIndexVm
+@{
+    ViewData["Title"] = "Compras y Recepción QA";
+    bool puedeComprar = User.IsInRole("ADMIN") || User.IsInRole("ALMACEN_WMS");
+    var secciones = new (string Key, string Label)[]
+    {
+        ("proveedores", "1. Proveedores, Contactos y SLAs"),
+        ("catalogo", "2. Catálogo por Proveedor"),
+        ("requisiciones", "3. Requisiciones"),
+        ("ordenes", "4. Órdenes de Compra"),
+        ("recepciones", "5. Recepciones e Inspección QA")
+    };
+}
+
+<article class="card">
+    <div class="card-header-row">
+        <div>
+            <h2>Compras a Proveedores, Requisiciones y Recepción QA</h2>
+            <p class="muted" style="margin:4px 0 0;">Flujo completo sobre las 12 tablas del esquema <code>compras</code> con paginación real en servidor.</p>
+        </div>
+        <span class="tag tag-ok">@Model.Paginacion.TotalRegistros registro(s)</span>
+    </div>
+
+    <div class="query-buttons mt-12">
+        @foreach (var s in secciones)
+        {
+            <a asp-action="Index" asp-route-seccion="@s.Key"
+               class="btn btn-sm @(Model.SeccionActiva == s.Key ? "btn-primary" : "btn-outline")">
+                @s.Label
+            </a>
+        }
+    </div>
+</article>
+
+@if (Model.SeccionActiva == "proveedores")
+{
+    <div class="grid-2 mt-16">
+        @if (puedeComprar)
+        {
+            <div class="form-stack">
+                <article class="card">
+                    <h3>Nuevo Proveedor / Laboratorio</h3>
+                    <form asp-action="CrearProveedor" method="post" class="form-stack">
+                        @Html.AntiForgeryToken()
+                        <div class="grid-2-tight">
+                            <label>Código <input type="text" name="codigoProveedor" required maxlength="30" placeholder="PROV-LRP-01" /></label>
+                            <label>RFC <input type="text" name="rfcProveedor" required maxlength="13" placeholder="LRP200101AB1" /></label>
+                        </div>
+                        <label>Razón Social <input type="text" name="razonSocial" required maxlength="150" placeholder="Laboratorios Dermatológicos S.A. de C.V." /></label>
+                        <label>Nombre Comercial <input type="text" name="nombreComercial" required maxlength="120" placeholder="Distribuidora La Roche-Posay" /></label>
+                        <div class="grid-3">
+                            <label>País <input type="text" name="paisOrigen" value="México" /></label>
+                            <label>Días crédito <input type="number" min="0" name="diasCreditoPago" value="30" /></label>
+                            <label>Calif. QA <input type="number" step="0.1" min="1" max="5" name="calificacionCalidadSanitaria" value="4.8" /></label>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Registrar Proveedor</button>
+                    </form>
+                </article>
+
+                <article class="card">
+                    <h3>Contacto y Acuerdo SLA del Proveedor</h3>
+                    <form asp-action="CrearContactoProveedor" method="post" class="form-stack">
+                        @Html.AntiForgeryToken()
+                        <label>
+                            Proveedor
+                            <select name="idProveedor">
+                                @foreach (var p in Model.ProveedoresSelect)
+                                {
+                                    <option value="@p.Id">@p.Texto</option>
+                                }
+                            </select>
+                        </label>
+                        <div class="grid-2-tight">
+                            <label>Nombre contacto <input type="text" name="nombreContacto" required placeholder="Lic. Mariana Torres" /></label>
+                            <label>Puesto <input type="text" name="puestoCargo" value="Ejecutivo de Cuenta" /></label>
+                        </div>
+                        <div class="grid-2-tight">
+                            <label>Email <input type="email" name="emailContacto" required placeholder="ventas@laboratorio.mx" /></label>
+                            <label>Teléfono <input type="text" name="telefonoDirecto" value="8661234567" /></label>
+                        </div>
+                        <label class="checkbox-row"><input type="checkbox" name="esContactoPrincipal" value="true" checked /> <span>Contacto principal</span></label>
+                        <button type="submit" class="btn btn-outline btn-sm">Guardar Contacto</button>
+                    </form>
+
+                    <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;" />
+
+                    <form asp-action="GuardarSlaProveedor" method="post" class="form-stack">
+                        @Html.AntiForgeryToken()
+                        <label>
+                            Proveedor (SLA)
+                            <select name="idProveedor">
+                                @foreach (var p in Model.ProveedoresSelect)
+                                {
+                                    <option value="@p.Id">@p.Texto</option>
+                                }
+                            </select>
+                        </label>
+                        <div class="grid-3">
+                            <label>Entrega (días) <input type="number" min="1" name="tiempoPromedioEntregaDias" value="5" /></label>
+                            <label>% Mermas <input type="number" step="0.1" min="0" name="porcentajeToleranciaMermas" value="1.5" /></label>
+                            <label>% Penaliz./día <input type="number" step="0.1" min="0" name="penalizacionPorDiaRetrasoPorc" value="0.5" /></label>
+                        </div>
+                        <label>Vigencia acuerdo <input type="date" name="vigenciaAcuerdoFin" value="@DateTime.Today.AddYears(1).ToString("yyyy-MM-dd")" /></label>
+                        <button type="submit" class="btn btn-secondary btn-sm">Guardar SLA</button>
+                    </form>
+                </article>
+            </div>
+        }
+
+        <article class="card">
+            <h2>Proveedores Activos</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Código</th><th>Nombre Comercial</th><th>RFC</th><th>Crédito</th><th>QA</th><th>Contacto Principal</th><th>SLA</th></tr></thead>
+                    <tbody>
+                        @foreach (var p in Model.Proveedores)
+                        {
+                            <tr>
+                                <td><code>@p.CodigoProveedor</code></td>
+                                <td><strong>@p.NombreComercial</strong><br /><span class="muted">@p.RazonSocial</span></td>
+                                <td>@p.RfcProveedor</td>
+                                <td>@p.DiasCreditoPago d</td>
+                                <td><span class="tag tag-ok">@p.CalificacionCalidadSanitaria.ToString("N2")</span></td>
+                                <td>@(p.ContactoPrincipal ?? "—")<br /><span class="muted">@p.EmailContacto</span></td>
+                                <td>@(p.SlaDiasEntrega.HasValue ? $"{p.SlaDiasEntrega}d · {p.SlaToleranciaMermas:N1}% merma" : "Sin SLA")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <partial name="_Paginacion" model="Model.Paginacion" />
+        </article>
+    </div>
+}
+else if (Model.SeccionActiva == "catalogo")
+{
+    <div class="grid-2 mt-16">
+        @if (puedeComprar)
+        {
+            <article class="card">
+                <h2>Vincular SKU a Proveedor</h2>
+                <form asp-action="VincularProductoProveedor" method="post" class="form-stack">
+                    @Html.AntiForgeryToken()
+                    <label>
+                        Proveedor
+                        <select name="idProveedor">
+                            @foreach (var p in Model.ProveedoresSelect)
+                            {
+                                <option value="@p.Id">@p.Texto</option>
+                            }
+                        </select>
+                    </label>
+                    <label>
+                        Variante SKU
+                        <select name="idVarianteSku">
+                            @foreach (var v in Model.VariantesSelect)
+                            {
+                                <option value="@v.Id">@v.Texto</option>
+                            }
+                        </select>
+                    </label>
+                    <label>Código artículo proveedor <input type="text" name="codigoArticuloProveedor" required maxlength="50" placeholder="LAB-SKU-001" /></label>
+                    <div class="grid-2-tight">
+                        <label>Costo negociado ($) <input type="number" step="0.01" min="1" name="costoNegociadoUnitario" required value="220" /></label>
+                        <label>Lote mínimo compra <input type="number" min="1" name="loteMinimoCompra" value="10" /></label>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Guardar Vínculo</button>
+                </form>
+            </article>
+        }
+
+        <article class="card">
+            <h2>Catálogo Negociado por Proveedor</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Proveedor</th><th>SKU</th><th>Producto</th><th>Cód. Prov.</th><th>Costo Unit.</th><th>Lote Mín.</th></tr></thead>
+                    <tbody>
+                        @foreach (var pp in Model.CatalogoProveedor)
+                        {
+                            <tr>
+                                <td>@pp.Proveedor</td>
+                                <td><code>@pp.SkuCodigo</code></td>
+                                <td>@pp.Producto</td>
+                                <td><code>@pp.CodigoArticuloProveedor</code></td>
+                                <td><strong>$@pp.CostoNegociadoUnitario.ToString("N2")</strong></td>
+                                <td>@pp.LoteMinimoCompra u.</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <partial name="_Paginacion" model="Model.Paginacion" />
+        </article>
+    </div>
+}
+else if (Model.SeccionActiva == "requisiciones")
+{
+    <div class="grid-2 mt-16">
+        @if (puedeComprar)
+        {
+            <article class="card">
+                <h2>Nueva Requisición de Compra</h2>
+                <form asp-action="CrearRequisicion" method="post" class="form-stack">
+                    @Html.AntiForgeryToken()
+                    <div class="grid-2-tight">
+                        <label>Departamento <input type="text" name="departamentoSolicitante" required value="Almacén CEDIS" /></label>
+                        <label>
+                            Prioridad
+                            <select name="prioridad">
+                                <option value="ALTA">ALTA</option>
+                                <option value="MEDIA" selected>MEDIA</option>
+                                <option value="BAJA">BAJA</option>
+                            </select>
+                        </label>
+                    </div>
+                    <label>
+                        Producto / SKU requerido
+                        <select name="idVarianteSku">
+                            @foreach (var v in Model.VariantesSelect)
+                            {
+                                <option value="@v.Id">@v.Texto</option>
+                            }
+                        </select>
+                    </label>
+                    <div class="grid-2-tight">
+                        <label>Cantidad requerida <input type="number" min="1" name="cantidadRequerida" required value="50" /></label>
+                        <label>Fecha límite <input type="date" name="fechaLimiteRequerida" value="@DateTime.Today.AddDays(7).ToString("yyyy-MM-dd")" /></label>
+                    </div>
+                    <label>Motivo <input type="text" name="motivoSolicitud" required placeholder="Reposición por punto de reorden FEFO" /></label>
+                    <button type="submit" class="btn btn-primary">Crear Requisición</button>
+                </form>
+            </article>
+        }
+
+        <article class="card">
+            <h2>Requisiciones Registradas</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Folio</th><th>Depto.</th><th>Prioridad</th><th>SKU / Producto</th><th>Req. / Aprob.</th><th>Acción</th></tr></thead>
+                    <tbody>
+                        @foreach (var r in Model.Requisiciones)
+                        {
+                            <tr>
+                                <td><code>@r.FolioRequisicion</code></td>
+                                <td>@r.DepartamentoSolicitante</td>
+                                <td><span class="tag @(r.Prioridad == "ALTA" ? "tag-rx" : "")">@r.Prioridad</span></td>
+                                <td><strong>@r.Producto</strong><br /><span class="muted">@r.SkuCodigo</span></td>
+                                <td>@r.CantidadRequerida / <strong>@r.CantidadAprobada</strong></td>
+                                <td>
+                                    @if (puedeComprar && r.CantidadAprobada < r.CantidadRequerida)
+                                    {
+                                        <form asp-action="AprobarRequisicion" method="post" style="display:inline;">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="idRequisicion" value="@r.Id" />
+                                            <button type="submit" class="btn btn-secondary btn-sm">Aprobar</button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <span class="tag tag-ok">Aprobada</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <partial name="_Paginacion" model="Model.Paginacion" />
+        </article>
+    </div>
+}
+else if (Model.SeccionActiva == "ordenes")
+{
+    <div class="grid-2 mt-16">
+        @if (puedeComprar)
+        {
+            <article class="card">
+                <h2>Emitir Orden de Compra</h2>
+                <form asp-action="CrearOrdenCompra" method="post" class="form-stack">
+                    @Html.AntiForgeryToken()
+                    <label>
+                        Proveedor
+                        <select name="idProveedor">
+                            @foreach (var p in Model.ProveedoresSelect)
+                            {
+                                <option value="@p.Id">@p.Texto</option>
+                            }
+                        </select>
+                    </label>
+                    <label>
+                        Variante SKU
+                        <select name="idVarianteSku">
+                            @foreach (var v in Model.VariantesSelect)
+                            {
+                                <option value="@v.Id">@v.Texto</option>
+                            }
+                        </select>
+                    </label>
+                    <div class="grid-2-tight">
+                        <label>Cantidad pedida <input type="number" min="1" name="cantidadPedida" required value="30" /></label>
+                        <label>Costo unitario ($) <input type="number" step="0.01" min="1" name="costoUnitarioCompra" required value="210" /></label>
+                    </div>
+                    <div class="grid-2-tight">
+                        <label>Entrega esperada <input type="date" name="fechaEntregaEsperada" value="@DateTime.Today.AddDays(5).ToString("yyyy-MM-dd")" /></label>
+                        <label>Condiciones pago <input type="text" name="condicionesPago" value="Crédito 30 días" /></label>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Emitir Orden de Compra</button>
+                </form>
+            </article>
+        }
+
+        <article class="card">
+            <h2>Órdenes de Compra</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Folio</th><th>Proveedor</th><th>Estado</th><th>Recibido / Pedido</th><th>Total</th><th>Acción</th></tr></thead>
+                    <tbody>
+                        @foreach (var oc in Model.OrdenesCompra)
+                        {
+                            <tr>
+                                <td><code>@oc.FolioOrdenCompra</code></td>
+                                <td>@oc.Proveedor</td>
+                                <td><span class="tag">@oc.NombreEstado</span></td>
+                                <td>@oc.TotalRecibido / @oc.TotalPedido</td>
+                                <td><strong>$@oc.TotalOrdenCompra.ToString("N2")</strong></td>
+                                <td>
+                                    @if (puedeComprar && oc.CodigoEstado is "BORRADOR" or "ENVIADA")
+                                    {
+                                        <form asp-action="CambiarEstadoOc" method="post" style="display:inline;">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="idOrdenCompra" value="@oc.Id" />
+                                            <input type="hidden" name="codigoEstado" value="CONFIRMADA" />
+                                            <button type="submit" class="btn btn-outline btn-sm">Confirmar Cita</button>
+                                        </form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <partial name="_Paginacion" model="Model.Paginacion" />
+        </article>
+    </div>
+}
+else if (Model.SeccionActiva == "recepciones")
+{
+    <div class="grid-2 mt-16">
+        <div class="form-stack">
+            @if (puedeComprar)
+            {
+                <article class="card">
+                    <h3>1. Recepción de Mercancía en Muelle</h3>
+                    <form asp-action="RegistrarRecepcion" method="post" class="form-stack">
+                        @Html.AntiForgeryToken()
+                        <label>
+                            Orden de Compra
+                            <select name="idOrdenCompra">
+                                @foreach (var oc in Model.OrdenesCompraSelect)
+                                {
+                                    <option value="@oc.Id">@oc.Texto</option>
+                                }
+                            </select>
+                        </label>
+                        <label>
+                            Variante SKU recibida
+                            <select name="idVarianteSku">
+                                @foreach (var v in Model.VariantesSelect)
+                                {
+                                    <option value="@v.Id">@v.Texto</option>
+                                }
+                            </select>
+                        </label>
+                        <div class="grid-3">
+                            <label>Remisión <input type="text" name="numeroRemisionProveedor" required placeholder="REM-9821" /></label>
+                            <label>Bultos <input type="number" min="1" name="cantidadRecibidaBultos" value="2" /></label>
+                            <label>Unidades <input type="number" min="1" name="cantidadUnidadesInspeccionadas" value="30" /></label>
+                        </div>
+                        <div class="grid-2-tight">
+                            <label>Temperatura (°C) <input type="number" step="0.1" name="temperaturaLlegadaCelsius" value="18.5" /></label>
+                            <label>Observaciones <input type="text" name="observaciones" placeholder="Sellos intactos" /></label>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Registrar Recepción</button>
+                    </form>
+                </article>
+            }
+
+            <article class="card">
+                <h3>2. Inspección Sanitaria QA</h3>
+                <form asp-action="RegistrarInspeccionQa" method="post" class="form-stack">
+                    @Html.AntiForgeryToken()
+                    <label>
+                        Detalle de Recepción
+                        <select name="idRecepcionDetalle">
+                            @foreach (var rd in Model.RecepcionesDetalleSelect)
+                            {
+                                <option value="@rd.Id">@rd.Texto</option>
+                            }
+                        </select>
+                    </label>
+                    <div class="grid-2-tight">
+                        <label>Lote laboratorio <input type="text" name="codigoLoteLaboratorio" required placeholder="LOT-LAB-26A" /></label>
+                        <label>Caducidad impresa <input type="date" name="fechaCaducidadImpresa" value="@DateTime.Today.AddMonths(18).ToString("yyyy-MM-dd")" required /></label>
+                    </div>
+                    <div class="grid-2-tight">
+                        <label class="checkbox-row"><input type="checkbox" name="sellosSanitariosIntactos" value="true" checked /> <span>Sellos intactos</span></label>
+                        <label class="checkbox-row"><input type="checkbox" name="empaqueSinDerrames" value="true" checked /> <span>Sin derrames</span></label>
+                    </div>
+                    <label>
+                        Dictamen QA
+                        <select name="dictamenQa">
+                            <option value="APROBADO">APROBADO</option>
+                            <option value="CUARENTENA">CUARENTENA</option>
+                            <option value="RECHAZADO">RECHAZADO</option>
+                        </select>
+                    </label>
+                    <label>Justificación sanitaria <input type="text" name="justificacionSanitaria" required placeholder="Cumple cadena de temperatura y lote legible" /></label>
+                    <button type="submit" class="btn btn-secondary">Guardar Dictamen QA</button>
+                </form>
+            </article>
+        </div>
+
+        <article class="card">
+            <h2>Recepciones en Muelle e Inspecciones QA</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Recepción</th><th>OC / Remisión</th><th>Producto</th><th>Unid.</th><th>Temp.</th><th>Lote QA</th><th>Dictamen</th></tr></thead>
+                    <tbody>
+                        @foreach (var r in Model.RecepcionesQa)
+                        {
+                            <tr>
+                                <td><code>@r.FolioRecepcion</code></td>
+                                <td>@r.FolioOrdenCompra<br /><span class="muted">@r.NumeroRemisionProveedor</span></td>
+                                <td><strong>@r.Producto</strong><br /><span class="muted">@r.SkuCodigo</span></td>
+                                <td>@r.UnidadesInspeccionadas u. (@r.Bultos b.)</td>
+                                <td>@(r.TemperaturaLlegadaCelsius.HasValue ? $"{r.TemperaturaLlegadaCelsius:N1} °C" : "—")</td>
+                                <td>@(r.CodigoLoteLaboratorio ?? "Pendiente")</td>
+                                <td>
+                                    @if (string.IsNullOrWhiteSpace(r.DictamenQa))
+                                    {
+                                        <span class="tag">Sin dictamen</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="tag @(r.DictamenQa == "APROBADO" ? "tag-ok" : "tag-rx")">@r.DictamenQa</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <partial name="_Paginacion" model="Model.Paginacion" />
+        </article>
+    </div>
+}

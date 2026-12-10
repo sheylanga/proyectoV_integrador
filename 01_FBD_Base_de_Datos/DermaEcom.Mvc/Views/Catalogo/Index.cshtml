@@ -1,0 +1,335 @@
+@model DermaEcom.Mvc.Models.ViewModels.CatalogoIndexVm
+@{
+    ViewData["Title"] = "Catálogo y Carrito";
+}
+
+<div class="layout-catalog">
+    <div>
+        <div class="card mb-16">
+            <form asp-action="Index" method="get" class="search-row">
+                <input type="search" name="q" value="@Model.Busqueda" placeholder="Buscar producto, marca o SKU..." />
+                <button type="submit" class="btn btn-primary">Buscar</button>
+            </form>
+        </div>
+
+        @if (Model.PerfilCliente is not null)
+        {
+            <div class="recs-box mb-16">
+                <h2>De acuerdo a tu perfil cutáneo, estos son los artículos que te vendrían mejor:</h2>
+                <p class="muted">
+                    Diagnóstico activo: <strong>@Model.PerfilCliente.NombreTipoPiel</strong> ·
+                    Sensibilidad solar: <strong>@Model.PerfilCliente.SensibilidadSolar</strong> ·
+                    Oleosidad: <strong>@Model.PerfilCliente.NivelOleosidad</strong>
+                </p>
+
+                @if (Model.Recomendados.Count == 0)
+                {
+                    <p class="muted mt-12">No se encontraron coincidencias adicionales en el catálogo actual.</p>
+                }
+                else
+                {
+                    <div class="recs-grid">
+                        @foreach (var item in Model.Recomendados)
+                        {
+                            <article class="rec-card">
+                                <div>
+                                    <div class="product-meta">
+                                        <span class="tag tag-ok">Compatible con tu piel</span>
+                                        <span class="tag">@item.NombreMarca</span>
+                                    </div>
+                                    <h3 class="mt-12">@item.NombreComercial</h3>
+                                    <p class="muted">@item.NombrePresentacion</p>
+                                    @if (!string.IsNullOrWhiteSpace(item.RazonRecomendacion))
+                                    {
+                                        <div class="rec-reason">@item.RazonRecomendacion</div>
+                                    }
+                                </div>
+                                <div class="price-row">
+                                    <span class="price">$@item.PrecioBaseMenudeo.ToString("N2")</span>
+                                    <form asp-controller="Catalogo" asp-action="AgregarAlCarrito" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="idVarianteSku" value="@item.IdVarianteSku" />
+                                        <button type="submit" class="btn btn-primary btn-sm">+ Agregar</button>
+                                    </form>
+                                </div>
+                            </article>
+                        }
+                    </div>
+                }
+                <div class="legal-disclaimer mt-12">
+                    Las sugerencias basadas en perfil cutáneo tienen fines informativos y cosméticos; no sustituyen consulta ni prescripción médica presencial.
+                </div>
+            </div>
+        }
+        else if (User.IsInRole("CLIENTE"))
+        {
+            <div class="recs-box mb-16">
+                <h2>Recomendaciones Personalizadas</h2>
+                <p class="muted">
+                    Aún no has guardado tu perfil cutáneo. Complétalo en
+                    <a asp-controller="Perfil" asp-action="Index">Perfil Cutáneo y ARCO</a>
+                    para mostrarte los artículos ideales para tu piel.
+                </p>
+            </div>
+        }
+
+        <div class="catalog-grid">
+            @foreach (var p in Model.Productos)
+            {
+                <article class="product-card">
+                    <div>
+                        <div class="product-meta">
+                            <span class="tag">@p.NombreMarca</span>
+                            <span class="tag">@p.SkuCodigo</span>
+                            @if (p.PrecioOfertaFlash.HasValue)
+                            {
+                                <span class="tag tag-rx">VENTA FLASH</span>
+                            }
+                            @if (p.EsSensibleTemperatura)
+                            {
+                                <span class="tag tag-cold">Cadena Fría</span>
+                            }
+                            @if (p.RequierePrescripcionMedica)
+                            {
+                                <span class="tag tag-rx">Con Receta</span>
+                            }
+                        </div>
+                        <h3 class="mt-12">@p.NombreComercial</h3>
+                        <p class="muted">@p.NombrePresentacion · @p.ContenidoNetoGramosMl @p.UnidadMedida</p>
+                        <p class="muted">@p.DescripcionCorta</p>
+                    </div>
+                    <div>
+                        <div class="product-meta">
+                            <span class="tag tag-ok">@p.Certificacion</span>
+                            @if (p.FactorProteccionSolarFps.HasValue)
+                            {
+                                <span class="tag">FPS @p.FactorProteccionSolarFps</span>
+                            }
+                        </div>
+                        <div class="price-row">
+                            <div>
+                                @if (p.PrecioOfertaFlash.HasValue)
+                                {
+                                    <span class="muted" style="text-decoration:line-through;font-size:0.82rem;">$@p.PrecioBaseMenudeo.ToString("N2")</span><br />
+                                    <span class="price">$@p.PrecioOfertaFlash.Value.ToString("N2")</span>
+                                }
+                                else
+                                {
+                                    <span class="price">$@p.PrecioBaseMenudeo.ToString("N2")</span>
+                                }
+                            </div>
+                            <div style="display:flex; gap:6px; align-items:center;">
+                                <a asp-controller="Catalogo" asp-action="Detalle" asp-route-idVarianteSku="@p.IdVarianteSku" class="btn btn-outline btn-sm" title="Ver ficha clínica INCI y COFEPRIS">Ficha</a>
+                                @if (User.Identity?.IsAuthenticated == true)
+                                {
+                                    <form asp-controller="Promociones" asp-action="AgregarListaDeseos" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="idVarianteSku" value="@p.IdVarianteSku" />
+                                        <button type="submit" class="btn btn-outline btn-sm" title="Guardar en Lista de Deseos">♡ Deseo</button>
+                                    </form>
+                                }
+                                <form asp-controller="Catalogo" asp-action="AgregarAlCarrito" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="idVarianteSku" value="@p.IdVarianteSku" />
+                                    <button type="submit" class="btn btn-primary btn-sm">+ Agregar</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+            }
+        </div>
+    </div>
+
+    <aside class="card">
+        <h2>Carrito y Checkout <span class="badge">@Model.Carrito.Sum(c => c.Cantidad)</span></h2>
+
+        @if (Model.PerfilCliente is not null && Model.Recomendados.Count > 0)
+        {
+            <div class="cart-skin-note">
+                <strong>Tu Perfil Cutáneo (@Model.PerfilCliente.NombreTipoPiel):</strong>
+                De acuerdo a tu perfil cutáneo te sugerimos incluir:
+                <strong>@string.Join(" o ", Model.Recomendados.Take(2).Select(r => r.NombreComercial))</strong>.
+            </div>
+        }
+
+        <div class="cart-items">
+            @if (Model.Carrito.Count == 0)
+            {
+                <p class="muted">Tu carrito está vacío.</p>
+            }
+            else
+            {
+                @foreach (var item in Model.Carrito)
+                {
+                    <div class="cart-item">
+                        <div>
+                            <strong>@item.NombreComercial</strong><br />
+                            <span class="muted">@item.Cantidad x $@item.PrecioUnitario.ToString("N2")</span>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:6px;">
+                            <strong>$@item.Subtotal.ToString("N2")</strong>
+                            <form asp-controller="Catalogo" asp-action="QuitarDelCarrito" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="idVarianteSku" value="@item.IdVarianteSku" />
+                                <button type="submit" class="btn btn-outline btn-sm">✕</button>
+                            </form>
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+
+        <div class="cart-summary">
+            <div class="summary-row"><span>Subtotal:</span><strong>$@Model.SubtotalCarrito.ToString("N2")</strong></div>
+            <div class="summary-row"><span>IVA (16%):</span><strong>$@Model.IvaCarrito.ToString("N2")</strong></div>
+            <div class="summary-row total"><span>Total Neto:</span><strong>$@Model.TotalCarrito.ToString("N2")</strong></div>
+        </div>
+
+        @if (Model.RegaloAplicable is not null)
+        {
+            <div class="alert alert-ok mt-12" style="margin-bottom:0;">
+                <strong>¡Regalo por compra incluido!</strong> @Model.RegaloAplicable.NombrePromocion (@Model.RegaloAplicable.ProductoRegalo).
+            </div>
+        }
+        else if (Model.ProximoRegalo is not null)
+        {
+            decimal faltante = Math.Max(0m, Model.ProximoRegalo.MontoMinimoRequerido - Model.SubtotalCarrito);
+            <div class="cart-skin-note mt-12">
+                Te faltan <strong>$@faltante.ToString("N2")</strong> para obtener gratis: <strong>@Model.ProximoRegalo.NombrePromocion</strong>.
+            </div>
+        }
+
+        <form asp-controller="Pedidos" asp-action="ConfirmarPedido" method="post" class="form-stack mt-12">
+            @Html.AntiForgeryToken()
+
+            <label>
+                Dirección de envío
+                <select name="IdDireccionEnvio">
+                    @if (Model.Direcciones.Count == 0)
+                    {
+                        <option value="">Dirección predeterminada / nueva abajo</option>
+                    }
+                    else
+                    {
+                        @foreach (var d in Model.Direcciones)
+                        {
+                            <option value="@d.Id">@d.Texto</option>
+                        }
+                    }
+                </select>
+            </label>
+
+            @if (User.IsInRole("CLIENTE") || User.IsInRole("ADMIN"))
+            {
+                <div class="muted" style="font-size:0.8rem;">
+                    ¿Quieres agregar otra dirección? <a asp-controller="Perfil" asp-action="Index">Administrar direcciones</a>
+                </div>
+                <details>
+                    <summary class="muted" style="cursor:pointer;font-size:0.84rem;">+ Usar una dirección distinta en este pedido</summary>
+                    <div class="form-stack mt-12">
+                        <div class="grid-2-tight">
+                            <input type="text" name="NuevaCalle" placeholder="Calle" />
+                            <input type="text" name="NuevaNumeroExterior" placeholder="Núm. Ext." />
+                        </div>
+                        <div class="grid-2-tight">
+                            <input type="text" name="NuevaColonia" placeholder="Colonia" />
+                            <input type="text" name="NuevaCodigoPostal" placeholder="Código Postal" maxlength="10" />
+                        </div>
+                        <div class="grid-2-tight">
+                            <input type="text" name="NuevaMunicipio" placeholder="Municipio / Alcaldía" />
+                            <input type="text" name="NuevaEstado" placeholder="Estado" />
+                        </div>
+                    </div>
+                </details>
+            }
+
+            <div class="delivery-box">
+                <strong>Tiempo estimado de entrega:</strong> de <strong>2 a 7 días hábiles</strong> a partir de la confirmación del pago.
+            </div>
+
+            <label>
+                Método de pago
+                <select name="IdMetodoPago">
+                    @foreach (var mp in Model.MetodosPago)
+                    {
+                        <option value="@mp.Id">@mp.Texto</option>
+                    }
+                </select>
+            </label>
+
+            <label>
+                Token de pasarela (PCI-DSS)
+                <input type="text" name="TokenPasarela" value="tok_derma_visa_4242" required />
+                <span class="muted" style="font-size:0.78rem; font-weight:400;">Pago tokenizado: DermaCare nunca almacena el número completo de tu tarjeta ni tu código CVV.</span>
+            </label>
+
+            @if (Model.CarritoTieneProductosRx)
+            {
+                <div class="consent-box form-stack" style="background:#fffbeb; border-color:#f59e0b;">
+                    <strong>Control Sanitario de Venta con Receta (Art. 226 LGS / RIS)</strong>
+                    <label>
+                        Folio o referencia de receta médica
+                        <input type="text" name="FolioRecetaMedica" maxlength="60" placeholder="Ej. RX-2026-0812" required />
+                    </label>
+                    <label>
+                        ¿El producto controlado es para el titular o para un tercero?
+                        <select name="DestinatarioProductoControlado" required>
+                            <option value="TITULAR">Titular (para el mismo comprador)</option>
+                            <option value="TERCERO">Tercero (para otra persona autorizada)</option>
+                        </select>
+                    </label>
+                </div>
+            }
+
+            <details>
+                <summary class="muted" style="cursor:pointer;font-size:0.84rem;">+ Aplicar cupón, tarjeta de regalo o código de afiliado</summary>
+                <div class="form-stack mt-12">
+                    <label>Cupón promocional <input type="text" name="CodigoCupon" placeholder="Ej. DERMA10" /></label>
+                    <label>Tarjeta de regalo (Giftcard) <input type="text" name="CodigoGiftcard" placeholder="Ej. GIFT-DERMA-500" /></label>
+                    <label>Código de afiliado / influencer <input type="text" name="CodigoAfiliado" placeholder="Ej. DRA_SOFIA" /></label>
+                </div>
+            </details>
+
+            <details>
+                <summary class="muted" style="cursor:pointer;font-size:0.84rem;">+ Notas de entrega, regalo o empaque ecológico</summary>
+                <div class="form-stack mt-12">
+                    <label class="checkbox-row">
+                        <input type="checkbox" name="EsParaRegalo" value="true" />
+                        <span>Es para regalo</span>
+                    </label>
+                    <label class="checkbox-row">
+                        <input type="checkbox" name="EmpaqueEspecialEcologico" value="true" />
+                        <span>Empaque especial ecológico</span>
+                    </label>
+                    <label>Mensaje de tarjeta regalo <input type="text" name="MensajeTarjetaRegalo" maxlength="300" placeholder="Felicidades, cuida tu piel..." /></label>
+                    <label>Instrucciones de entrega al repartidor <input type="text" name="InstruccionesEntregaRepartidor" maxlength="300" placeholder="Dejar en recepción / tocar timbre 2" /></label>
+                </div>
+            </details>
+
+            <label class="checkbox-row">
+                <input type="checkbox" name="RequiereFactura" value="true" />
+                <span>Solicitar comprobante CFDI 4.0</span>
+            </label>
+
+            <div class="consent-box form-stack">
+                <label class="checkbox-row">
+                    <input type="checkbox" name="AceptaTerminosCheckout" value="true" required />
+                    <span>
+                        Acepto los
+                        <a asp-controller="Legal" asp-action="Terminos" target="_blank">Términos y Condiciones</a>,
+                        el <a asp-controller="Legal" asp-action="Privacidad" target="_blank">Aviso de Privacidad</a>
+                        y la <a asp-controller="Legal" asp-action="VentasControladas" target="_blank">Política de Devoluciones RMA</a>.
+                    </span>
+                </label>
+
+                <label class="checkbox-row">
+                    <input type="checkbox" name="AceptaOfertasCheckout" value="true" />
+                    <span><strong>(Opcional)</strong> Deseo recibir ofertas y promociones por correo o mensajería.</span>
+                </label>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Confirmar Pedido y Pago</button>
+        </form>
+    </aside>
+</div>

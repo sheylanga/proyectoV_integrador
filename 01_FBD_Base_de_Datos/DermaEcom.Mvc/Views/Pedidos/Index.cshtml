@@ -1,0 +1,284 @@
+@model DermaEcom.Mvc.Models.ViewModels.OrdenesAdminIndexVm
+@{
+    ViewData["Title"] = "Órdenes y CFDI 4.0";
+}
+
+<article class="card">
+    <div class="card-header-row">
+        <h2>Órdenes de Venta (Gestión Administrativa)</h2>
+        <span class="tag tag-ok">@Model.Paginacion.TotalRegistros orden(es)</span>
+    </div>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th><th>Folio</th><th>Cliente</th><th>Fecha</th><th>Total Neto</th><th>Estado</th><th>UUID CFDI</th><th>Acción</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var o in Model.Ordenes)
+                {
+                    var estadoClass = o.CodigoEstado switch
+                    {
+                        "ENTREGADA" => "tag-ok",
+                        "EN_TRANSITO" or "PREPARANDO" => "tag-cold",
+                        "CANCELADA" or "DEVUELTA" => "tag-rx",
+                        _ => ""
+                    };
+                    <tr>
+                        <td>@o.IdOrden</td>
+                        <td><strong>@o.FolioOrden</strong></td>
+                        <td>@o.NombreCliente</td>
+                        <td>@o.FechaOrden.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td>$@o.TotalNeto.ToString("N2")</td>
+                        <td>
+                            <span class="tag @estadoClass">@o.NombreEstado</span><br />
+                            <span class="muted">@o.CodigoEstado</span>
+                        </td>
+                        <td>
+                            @if (o.UuidSatFiscal.HasValue)
+                            {
+                                <code>@o.UuidSatFiscal</code>
+                            }
+                            else
+                            {
+                                <span class="muted">Sin timbrar</span>
+                            }
+                        </td>
+                        <td>
+                            <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+                                @if (o.CodigoEstado is "PEND_PAGO" or "PAGADA" or "PREPARANDO")
+                                {
+                                    <form asp-action="CambiarEstadoOrden" method="post" style="display:inline;">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="idOrden" value="@o.IdOrden" />
+                                        <input type="hidden" name="nuevoCodigoEstado" value="EN_TRANSITO" />
+                                        <button type="submit" class="btn btn-secondary btn-sm">Marcar Enviado</button>
+                                    </form>
+                                }
+                                else if (o.CodigoEstado == "EN_TRANSITO")
+                                {
+                                    <form asp-action="CambiarEstadoOrden" method="post" style="display:inline;">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="idOrden" value="@o.IdOrden" />
+                                        <input type="hidden" name="nuevoCodigoEstado" value="ENTREGADA" />
+                                        <button type="submit" class="btn btn-primary btn-sm">Simular Entrega</button>
+                                    </form>
+                                }
+                                <button type="button" class="btn btn-outline btn-sm" onclick="seleccionarOrden(@o.IdOrden)">Seleccionar</button>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <partial name="_Paginacion" model="Model.Paginacion" />
+</article>
+
+<div class="grid-2 mt-16">
+    <article class="card">
+        <h2>Timbrado CFDI 4.0 (SAT)</h2>
+        <form asp-action="TimbrarCfdi" method="post" class="form-stack">
+            @Html.AntiForgeryToken()
+            <label>ID de Orden a timbrar <input type="number" id="cfdiOrdenId" name="IdOrden" required /></label>
+            <div class="grid-2-tight">
+                <label>RFC Receptor <input type="text" name="Rfc" required maxlength="13" placeholder="XAXX010101000" /></label>
+                <label>Código Postal Fiscal <input type="text" name="CodigoPostal" required maxlength="10" placeholder="06600" /></label>
+            </div>
+            <label>Razón Social <input type="text" name="RazonSocial" required placeholder="Nombre o Razón Social" /></label>
+            <div class="grid-2-tight">
+                <label>
+                    Régimen Fiscal SAT
+                    <select name="IdRegimenSat">
+                        @foreach (var r in Model.RegimenesSat)
+                        {
+                            <option value="@r.Id">@r.Texto</option>
+                        }
+                    </select>
+                </label>
+                <label>
+                    Uso CFDI
+                    <select name="IdUsoCfdi">
+                        @foreach (var u in Model.UsosCfdi)
+                        {
+                            <option value="@u.Id">@u.Texto</option>
+                        }
+                    </select>
+                </label>
+            </div>
+            <button type="submit" class="btn btn-primary">Emitir y Timbrar CFDI 4.0</button>
+        </form>
+    </article>
+
+    <article class="card">
+        <h2>Cancelar Orden</h2>
+        <p class="muted">Cambia el estado a <code>CANCELADA</code> registrando motivo y bitácora (sin eliminar registros).</p>
+        <form asp-action="CancelarOrden" method="post" class="form-stack">
+            @Html.AntiForgeryToken()
+            <label>ID de Orden a cancelar <input type="number" id="cancelOrdenId" name="IdOrden" required /></label>
+            <label>
+                Motivo de cancelación
+                <select name="IdMotivoCancelacion">
+                    @foreach (var m in Model.MotivosCancelacion)
+                    {
+                        <option value="@m.Id">@m.Texto</option>
+                    }
+                </select>
+            </label>
+            <button type="submit" class="btn btn-danger">Cancelar Orden</button>
+        </form>
+    </article>
+</div>
+
+<div class="grid-2 mt-16">
+    <article class="card">
+        <h2>Cancelación CFDI, Notas de Crédito y Complemento REP</h2>
+        <form asp-action="CancelarCfdiSat" method="post" class="form-stack">
+            @Html.AntiForgeryToken()
+            <label>
+                Factura CFDI a cancelar
+                <select name="idFactura">
+                    @foreach (var f in Model.FacturasSelect)
+                    {
+                        <option value="@f.Id">@f.Texto</option>
+                    }
+                </select>
+            </label>
+            <div class="grid-2-tight">
+                <label>
+                    Motivo SAT
+                    <select name="motivoCancelacionSat">
+                        <option value="01">01 — Con relación</option>
+                        <option value="02" selected>02 — Sin relación</option>
+                        <option value="03">03 — No se llevó a cabo</option>
+                    </select>
+                </label>
+                <label>UUID sustitución (opcional) <input type="text" name="uuidSustitucion" placeholder="GUID" /></label>
+            </div>
+            <button type="submit" class="btn btn-danger btn-sm">Cancelar CFDI ante SAT</button>
+        </form>
+
+        <hr style="margin:14px 0;border:none;border-top:1px solid var(--border);" />
+
+        <form asp-action="EmitirNotaCredito" method="post" class="form-stack">
+            @Html.AntiForgeryToken()
+            <label>
+                Factura para Nota de Crédito (Egreso)
+                <select name="idFactura">
+                    @foreach (var f in Model.FacturasSelect)
+                    {
+                        <option value="@f.Id">@f.Texto</option>
+                    }
+                </select>
+            </label>
+            <div class="grid-2-tight">
+                <label>Motivo SAT <input type="text" name="motivoDevolucionSat" value="01" maxlength="3" required /></label>
+                <label>Subtotal acreditado ($) <input type="number" step="0.01" min="1" name="subtotalAcreditado" value="250" required /></label>
+            </div>
+            <button type="submit" class="btn btn-secondary btn-sm">Emitir Nota de Crédito</button>
+        </form>
+
+        <hr style="margin:14px 0;border:none;border-top:1px solid var(--border);" />
+
+        <form asp-action="RegistrarComplementoPago" method="post" class="form-stack">
+            @Html.AntiForgeryToken()
+            <div class="grid-2-tight">
+                <label>
+                    Factura CFDI
+                    <select name="idFactura">
+                        @foreach (var f in Model.FacturasSelect)
+                        {
+                            <option value="@f.Id">@f.Texto</option>
+                        }
+                    </select>
+                </label>
+                <label>
+                    Transacción pago
+                    <select name="idTransaccion">
+                        @foreach (var tx in Model.TransaccionesSelect)
+                        {
+                            <option value="@tx.Id">@tx.Texto</option>
+                        }
+                    </select>
+                </label>
+            </div>
+            <div class="grid-2-tight">
+                <label>Parcialidad # <input type="number" min="1" name="numeroParcialidad" value="1" required /></label>
+                <label>Saldo anterior ($) <input type="number" step="0.01" min="1" name="saldoAnterior" value="1000" required /></label>
+            </div>
+            <label>Monto pagado ($) <input type="number" step="0.01" min="1" name="montoPagado" value="500" required /></label>
+            <button type="submit" class="btn btn-outline btn-sm">Registrar Complemento de Pago (REP 2.0)</button>
+        </form>
+    </article>
+
+    <article class="card">
+        <h2>Bitácora Fiscal CFDI y Historial de Estados</h2>
+        <h3>Notas de Crédito (@Model.NotasCredito.Count) · Cancelaciones (@Model.CancelacionesCfdi.Count) · REP (@Model.ComplementosPago.Count)</h3>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Tipo</th><th>Factura</th><th>Detalle / Motivo</th><th>Monto / UUID</th><th>Fecha</th></tr></thead>
+                <tbody>
+                    @foreach (var n in Model.NotasCredito)
+                    {
+                        <tr>
+                            <td><span class="tag tag-cold">NC</span></td>
+                            <td>@n.SerieFolioFactura</td>
+                            <td>Motivo @n.MotivoDevolucionSat</td>
+                            <td>$@n.TotalAcreditado.ToString("N2")</td>
+                            <td>@n.FechaCreacion.ToString("yyyy-MM-dd")</td>
+                        </tr>
+                    }
+                    @foreach (var c in Model.CancelacionesCfdi)
+                    {
+                        <tr>
+                            <td><span class="tag tag-rx">CAN</span></td>
+                            <td>@c.SerieFolioFactura</td>
+                            <td>SAT @c.MotivoCancelacionSat</td>
+                            <td><code>@(c.UuidSustitucion?.ToString()[..8] ?? "—")</code></td>
+                            <td>@c.FechaSolicitudCancelacion.ToString("yyyy-MM-dd")</td>
+                        </tr>
+                    }
+                    @foreach (var p in Model.ComplementosPago)
+                    {
+                        <tr>
+                            <td><span class="tag tag-ok">REP #@p.NumeroParcialidad</span></td>
+                            <td>@p.SerieFolioFactura</td>
+                            <td>Pagado $@p.MontoPagado.ToString("N2")</td>
+                            <td>Insoluto $@p.SaldoInsoluto.ToString("N2")</td>
+                            <td>@p.FechaCreacion.ToString("yyyy-MM-dd")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <h3 class="mt-16">Historial de Estados de Órdenes</h3>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Orden</th><th>Estado</th><th>Comentario</th><th>Fecha</th></tr></thead>
+                <tbody>
+                    @foreach (var h in Model.HistorialEstadosReciente)
+                    {
+                        <tr>
+                            <td><code>@h.FolioOrden</code></td>
+                            <td><span class="tag">@h.EstadoOrden</span></td>
+                            <td class="muted">@h.ComentarioOperativo</td>
+                            <td>@h.FechaRegistro.ToString("yyyy-MM-dd HH:mm")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </article>
+</div>
+
+@section Scripts {
+    <script>
+        function seleccionarOrden(id) {
+            document.getElementById("cfdiOrdenId").value = id;
+            document.getElementById("cancelOrdenId").value = id;
+        }
+    </script>
+}

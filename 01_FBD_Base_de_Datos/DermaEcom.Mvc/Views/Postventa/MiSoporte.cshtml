@@ -1,0 +1,133 @@
+@model DermaEcom.Mvc.Models.ViewModels.MiSoporteVm
+@{
+    ViewData["Title"] = "Soporte al Cliente y Farmacovigilancia";
+}
+
+<div class="grid-2">
+    <article class="card">
+        <h2>Abrir Ticket de Soporte</h2>
+        <form asp-action="CrearTicketCliente" method="post" class="form-stack">
+            @Html.AntiForgeryToken()
+            <div class="grid-2-tight">
+                <label>
+                    Categoría
+                    <select name="categoriaTicket">
+                        <option value="CONSULTA">CONSULTA</option>
+                        <option value="ENVIO">ENVIO</option>
+                        <option value="DERMATOLOGIA">DERMATOLOGIA</option>
+                        <option value="FACTURACION">FACTURACION</option>
+                    </select>
+                </label>
+                <label>
+                    Prioridad
+                    <select name="prioridad">
+                        <option value="ALTA">ALTA</option>
+                        <option value="MEDIA" selected>MEDIA</option>
+                        <option value="BAJA">BAJA</option>
+                    </select>
+                </label>
+            </div>
+            <label>Asunto <input type="text" name="asunto" required maxlength="120" placeholder="Duda sobre mi pedido o rutina dermatológica" /></label>
+            <label>Mensaje <textarea name="mensajeInicial" rows="3" required placeholder="Describe cómo podemos ayudarte..."></textarea></label>
+            <button type="submit" class="btn btn-primary">Enviar Ticket</button>
+        </form>
+    </article>
+
+    <article class="card">
+        <h2>Reportar Reacción Adversa (Farmacovigilancia RAM)</h2>
+        <p class="muted">Si presentaste alguna reacción cutánea inesperada, repórtala para seguimiento dermatológico y COFEPRIS.</p>
+        <form asp-action="CrearReporteRamCliente" method="post" class="form-stack">
+            @Html.AntiForgeryToken()
+            <label>
+                Producto utilizado
+                <select name="idProducto">
+                    @foreach (var p in Model.ProductosSelect)
+                    {
+                        <option value="@p.Id">@p.Texto</option>
+                    }
+                </select>
+            </label>
+            <div class="grid-2-tight">
+                <label>
+                    Lote del envase
+                    <select name="idLote">
+                        @foreach (var l in Model.LotesSelect)
+                        {
+                            <option value="@l.Id">@l.Texto</option>
+                        }
+                    </select>
+                </label>
+                <label>Fecha síntomas <input type="date" name="fechaAparicionSintomas" value="@DateTime.Today.ToString("yyyy-MM-dd")" required /></label>
+            </div>
+            <label>Síntomas presentados <textarea name="sintomasReaccionAdversa" rows="2" required placeholder="Enrojecimiento, ardor o descamación..."></textarea></label>
+            <label class="checkbox-row"><input type="checkbox" name="requirioAtencionHospitalaria" value="true" /> <span>Requirió atención médica/hospitalaria</span></label>
+            <button type="submit" class="btn btn-danger">Enviar Reporte Sanitario</button>
+        </form>
+    </article>
+</div>
+
+<div class="grid-2 mt-16">
+    <article class="card">
+        <h2>Mis Tickets de Soporte</h2>
+        @if (Model.MisTickets.Count == 0)
+        {
+            <p class="muted">No tienes tickets abiertos.</p>
+        }
+        else
+        {
+            <div class="form-stack">
+                @foreach (var t in Model.MisTickets)
+                {
+                    <div class="profile-stat">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <strong>@t.FolioTicket — @t.Asunto</strong>
+                            <span class="tag @(t.EstadoTicket == "RESUELTO" ? "tag-ok" : "tag-cold")">@t.EstadoTicket</span>
+                        </div>
+                        @if (t.Mensajes.Count > 0)
+                        {
+                            <ul style="margin:8px 0; padding-left:18px; font-size:0.84rem;">
+                                @foreach (var m in t.Mensajes)
+                                {
+                                    <li><strong>@m.Emisor:</strong> @m.MensajeCuerpo <span class="muted">(@m.FechaCreacion.ToString("MM-dd HH:mm"))</span></li>
+                                }
+                            </ul>
+                        }
+                        <form asp-action="ResponderTicketCliente" method="post" style="display:flex; gap:6px;">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="idTicket" value="@t.Id" />
+                            <input type="text" name="mensajeCuerpo" required placeholder="Escribir respuesta..." />
+                            <button type="submit" class="btn btn-outline btn-sm">Responder</button>
+                        </form>
+                    </div>
+                }
+            </div>
+        }
+    </article>
+
+    <article class="card">
+        <h2>Mis Reportes de Farmacovigilancia</h2>
+        @if (Model.MisReportesRam.Count == 0)
+        {
+            <p class="muted">No has enviado reportes de reacción adversa.</p>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Folio</th><th>Producto / Lote</th><th>Fecha</th><th>Estado COFEPRIS</th></tr></thead>
+                    <tbody>
+                        @foreach (var r in Model.MisReportesRam)
+                        {
+                            <tr>
+                                <td><code>@r.FolioCofeprisRam</code></td>
+                                <td><strong>@r.Producto</strong><br /><span class="muted">Lote @r.NumeroLote</span></td>
+                                <td>@r.FechaAparicionSintomas.ToString("yyyy-MM-dd")</td>
+                                <td><span class="tag @(r.NotificadoAAutoridadSanitaria ? "tag-ok" : "tag-cold")">@(r.NotificadoAAutoridadSanitaria ? "Notificado" : "En revisión")</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </article>
+</div>

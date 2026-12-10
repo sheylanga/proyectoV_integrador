@@ -1,0 +1,335 @@
+@model DermaEcom.Mvc.Models.ViewModels.ControlSanitarioIndexVm
+@{
+    ViewData["Title"] = "Control Sanitario WMS";
+    bool puedeOperarWms = User.IsInRole("ADMIN") || User.IsInRole("ALMACEN_WMS");
+    var secciones = new (string Key, string Label)[]
+    {
+        ("caducidades", "1. Alertas de Caducidad"),
+        ("temperatura", "2. Temperatura y Humedad"),
+        ("conteos", "3. Conteos Cíclicos y Mermas"),
+        ("transferencias", "4. Transferencias entre Almacenes")
+    };
+}
+
+<article class="card">
+    <div class="card-header-row">
+        <div>
+            <h2>Control Sanitario WMS (Caducidades, Cadena Fría, Conteos y Transferencias)</h2>
+            <p class="muted" style="margin:4px 0 0;">Operación completa sobre las 7 tablas de control sanitario del esquema <code>wms</code> con paginación real.</p>
+        </div>
+        <span class="tag tag-ok">@Model.Paginacion.TotalRegistros registro(s)</span>
+    </div>
+
+    <div class="query-buttons mt-12">
+        @foreach (var s in secciones)
+        {
+            <a asp-action="Index" asp-route-seccion="@s.Key"
+               class="btn btn-sm @(Model.SeccionActiva == s.Key ? "btn-primary" : "btn-outline")">
+                @s.Label
+            </a>
+        }
+    </div>
+</article>
+
+@if (Model.SeccionActiva == "caducidades")
+{
+    <div class="grid-2 mt-16">
+        <article class="card">
+            <h2>Registrar Alerta de Caducidad Próxima</h2>
+            <form asp-action="CrearAlertaCaducidad" method="post" class="form-stack">
+                @Html.AntiForgeryToken()
+                <label>
+                    Lote sanitario
+                    <select name="idLote">
+                        @foreach (var l in Model.LotesSelect)
+                        {
+                            <option value="@l.Id">@l.Texto</option>
+                        }
+                    </select>
+                </label>
+                <label>
+                    Nivel urgencia
+                    <select name="nivelUrgencia">
+                        <option value="CRITICA">CRITICA</option>
+                        <option value="ALTA">ALTA</option>
+                        <option value="MEDIA" selected>MEDIA</option>
+                    </select>
+                </label>
+                <label>Acción comercial sugerida <input type="text" name="accionComercialSugerida" required value="Priorizar salida FEFO o incluir en Venta Flash" /></label>
+                <button type="submit" class="btn btn-primary">Registrar Alerta</button>
+            </form>
+        </article>
+
+        <article class="card">
+            <h2>Alertas de Caducidad Próxima</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Lote</th><th>Producto</th><th>Caducidad</th><th>Días</th><th>Urgencia</th><th>Estado</th><th>Acción</th></tr></thead>
+                    <tbody>
+                        @foreach (var a in Model.AlertasCaducidad)
+                        {
+                            <tr>
+                                <td><code>@a.NumeroLote</code></td>
+                                <td>@a.Producto</td>
+                                <td>@a.FechaCaducidad.ToString("yyyy-MM-dd")</td>
+                                <td><strong>@a.DiasRestantesVidaUtil</strong></td>
+                                <td><span class="tag @(a.NivelUrgencia == "CRITICA" ? "tag-rx" : "tag-cold")">@a.NivelUrgencia</span></td>
+                                <td><span class="tag @(a.Atendida ? "tag-ok" : "")">@(a.Atendida ? "Atendida" : "Pendiente")</span></td>
+                                <td>
+                                    @if (!a.Atendida)
+                                    {
+                                        <form asp-action="AtenderAlertaCaducidad" method="post" style="display:inline;">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="idAlerta" value="@a.Id" />
+                                            <button type="submit" class="btn btn-outline btn-sm">Atender</button>
+                                        </form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <partial name="_Paginacion" model="Model.Paginacion" />
+        </article>
+    </div>
+}
+else if (Model.SeccionActiva == "temperatura")
+{
+    <div class="grid-2 mt-16">
+        <article class="card">
+            <h2>Registrar Lectura de Temperatura y Humedad</h2>
+            <form asp-action="RegistrarLecturaTemperatura" method="post" class="form-stack">
+                @Html.AntiForgeryToken()
+                <label>
+                    Almacén / Zona
+                    <select name="idZonaAlmacen">
+                        @foreach (var z in Model.ZonasSelect)
+                        {
+                            <option value="@z.Id">@z.Texto</option>
+                        }
+                    </select>
+                </label>
+                <label>Código sensor IoT <input type="text" name="codigoSensorIot" value="IOT-FRIO-01" required /></label>
+                <div class="grid-2-tight">
+                    <label>Temperatura (°C) <input type="number" step="0.1" name="temperaturaRegistradaCelsius" value="18.0" required /></label>
+                    <label>Humedad relativa (%) <input type="number" step="0.1" name="humedadRelativaPorcentaje" value="48.0" required /></label>
+                </div>
+                <button type="submit" class="btn btn-primary">Guardar Lectura</button>
+            </form>
+        </article>
+
+        <article class="card">
+            <h2>Bitácora IoT de Temperatura y Humedad</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Almacén / Zona</th><th>Sensor</th><th>Temp.</th><th>Hum.</th><th>Rango</th><th>Fecha</th></tr></thead>
+                    <tbody>
+                        @foreach (var l in Model.LecturasTemp)
+                        {
+                            <tr>
+                                <td>@l.Almacen / @l.Zona</td>
+                                <td><code>@l.CodigoSensorIot</code></td>
+                                <td><strong>@l.Temperatura.ToString("N1") °C</strong></td>
+                                <td>@l.Humedad.ToString("N1") %</td>
+                                <td><span class="tag @(l.AlertaFueraDeRango ? "tag-rx" : "tag-ok")">@(l.AlertaFueraDeRango ? "FUERA DE RANGO" : "Óptimo")</span></td>
+                                <td>@l.FechaHoraLectura.ToString("yyyy-MM-dd HH:mm")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <partial name="_Paginacion" model="Model.Paginacion" />
+        </article>
+    </div>
+}
+else if (Model.SeccionActiva == "conteos")
+{
+    <div class="grid-2 mt-16">
+        <div class="form-stack">
+            <article class="card">
+                <h3>1. Registrar Conteo Cíclico</h3>
+                <form asp-action="RegistrarConteoCiclico" method="post" class="form-stack">
+                    @Html.AntiForgeryToken()
+                    <div class="grid-2-tight">
+                        <label>
+                            Almacén
+                            <select name="idAlmacen">
+                                @foreach (var a in Model.AlmacenesSelect)
+                                {
+                                    <option value="@a.Id">@a.Texto</option>
+                                }
+                            </select>
+                        </label>
+                        <label>
+                            Tipo conteo
+                            <select name="tipoConteo">
+                                <option value="ALEATORIO">ALEATORIO</option>
+                                <option value="CADUCIDAD">CADUCIDAD</option>
+                                <option value="TOTAL">TOTAL</option>
+                            </select>
+                        </label>
+                    </div>
+                    <label>
+                        Inventario Lote-Ubicación
+                        <select name="idInventarioStock">
+                            @foreach (var inv in Model.InventarioSelect)
+                            {
+                                <option value="@inv.Id">@inv.Texto</option>
+                            }
+                        </select>
+                    </label>
+                    <div class="grid-2-tight">
+                        <label>Conteo físico <input type="number" min="0" name="stockConteoFisico" value="20" required /></label>
+                        <label>Justificación <input type="text" name="justificacionAjuste" placeholder="Verificación física mensual" /></label>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm">Registrar Conteo</button>
+                </form>
+            </article>
+
+            <article class="card">
+                <h3>2. Acta de Merma / Destrucción Sanitaria</h3>
+                <form asp-action="RegistrarMerma" method="post" class="form-stack">
+                    @Html.AntiForgeryToken()
+                    <div class="grid-2-tight">
+                        <label>
+                            Lote
+                            <select name="idLote">
+                                @foreach (var l in Model.LotesSelect)
+                                {
+                                    <option value="@l.Id">@l.Texto</option>
+                                }
+                            </select>
+                        </label>
+                        <label>Unidades destruidas <input type="number" min="1" name="cantidadUnidadesDestruidas" value="2" required /></label>
+                    </div>
+                    <label>Motivo sanitario <input type="text" name="motivoSanitario" required placeholder="Caducidad vencida / frasco dañado" /></label>
+                    <label>Empresa manifiesto ecológico <input type="text" name="empresaManifiestoEcologico" value="EcoResiduos Sanitarios MX" /></label>
+                    <button type="submit" class="btn btn-danger btn-sm">Emitir Acta de Merma</button>
+                </form>
+            </article>
+        </div>
+
+        <div class="form-stack">
+            <article class="card">
+                <h2>Conteos Cíclicos de Auditoría</h2>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Folio</th><th>Almacén</th><th>Lote</th><th>Teórico</th><th>Físico</th><th>Dif.</th></tr></thead>
+                        <tbody>
+                            @foreach (var c in Model.ConteosCiclicos)
+                            {
+                                <tr>
+                                    <td><code>@c.FolioAuditoria</code></td>
+                                    <td>@c.Almacen</td>
+                                    <td>@c.Lote</td>
+                                    <td>@c.StockTeorico</td>
+                                    <td><strong>@c.StockFisico</strong></td>
+                                    <td><span class="tag @(c.Diferencia == 0 ? "tag-ok" : "tag-rx")">@c.Diferencia</span></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <partial name="_Paginacion" model="Model.Paginacion" />
+            </article>
+
+            @if (Model.Mermas.Count > 0)
+            {
+                <article class="card">
+                    <h3>Últimas Actas de Destrucción Sanitaria</h3>
+                    <div class="table-wrap">
+                        <table>
+                            <thead><tr><th>Acta</th><th>Lote / Producto</th><th>Unid.</th><th>Motivo</th></tr></thead>
+                            <tbody>
+                                @foreach (var m in Model.Mermas)
+                                {
+                                    <tr><td><code>@m.FolioActaDestruccion</code></td><td>@m.NumeroLote — @m.Producto</td><td>@m.UnidadesDestruidas</td><td class="muted">@m.MotivoSanitario</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </article>
+            }
+        </div>
+    </div>
+}
+else if (Model.SeccionActiva == "transferencias")
+{
+    <div class="grid-2 mt-16">
+        @if (puedeOperarWms)
+        {
+            <article class="card">
+                <h2>Nueva Transferencia entre Almacenes</h2>
+                <form asp-action="CrearTransferencia" method="post" class="form-stack">
+                    @Html.AntiForgeryToken()
+                    <div class="grid-2-tight">
+                        <label>
+                            Almacén origen
+                            <select name="idAlmacenOrigen">
+                                @foreach (var a in Model.AlmacenesSelect)
+                                {
+                                    <option value="@a.Id">@a.Texto</option>
+                                }
+                            </select>
+                        </label>
+                        <label>
+                            Almacén destino
+                            <select name="idAlmacenDestino">
+                                @foreach (var a in Model.AlmacenesSelect)
+                                {
+                                    <option value="@a.Id">@a.Texto</option>
+                                }
+                            </select>
+                        </label>
+                    </div>
+                    <div class="grid-2-tight">
+                        <label>
+                            Lote a transferir
+                            <select name="idLote">
+                                @foreach (var l in Model.LotesSelect)
+                                {
+                                    <option value="@l.Id">@l.Texto</option>
+                                }
+                            </select>
+                        </label>
+                        <label>Cantidad enviada <input type="number" min="1" name="cantidadEnviada" value="10" required /></label>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Despachar Transferencia</button>
+                </form>
+            </article>
+        }
+
+        <article class="card">
+            <h2>Transferencias entre Almacenes</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Folio</th><th>Origen → Destino</th><th>Lote</th><th>Cant.</th><th>Estado</th><th>Acción</th></tr></thead>
+                    <tbody>
+                        @foreach (var t in Model.Transferencias)
+                        {
+                            <tr>
+                                <td><code>@t.FolioTransferencia</code></td>
+                                <td>@t.AlmacenOrigen → @t.AlmacenDestino</td>
+                                <td>@t.NumeroLote</td>
+                                <td>@t.CantidadEnviada</td>
+                                <td><span class="tag @(t.EstadoTransferencia == "RECIBIDA" ? "tag-ok" : "tag-cold")">@t.EstadoTransferencia</span></td>
+                                <td>
+                                    @if (puedeOperarWms && t.EstadoTransferencia != "RECIBIDA")
+                                    {
+                                        <form asp-action="ConfirmarArriboTransferencia" method="post" style="display:inline;">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="idTransferencia" value="@t.Id" />
+                                            <button type="submit" class="btn btn-outline btn-sm">Confirmar Arribo</button>
+                                        </form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <partial name="_Paginacion" model="Model.Paginacion" />
+        </article>
+    </div>
+}

@@ -1,0 +1,311 @@
+@model DermaEcom.Mvc.Models.ViewModels.PostventaIndexVm
+@{
+    ViewData["Title"] = "Postventa, Soporte y Farmacovigilancia";
+    bool puedeInspeccionarRma = User.IsInRole("ADMIN") || User.IsInRole("ALMACEN_WMS") || User.IsInRole("AUDITOR_COFEPRIS");
+    bool puedeNotificarCofepris = User.IsInRole("ADMIN") || User.IsInRole("AUDITOR_COFEPRIS");
+    var secciones = new (string Key, string Label)[]
+    {
+        ("tickets", "1. Tickets de Soporte"),
+        ("rma", "2. Detalles RMA e Inspección Retorno"),
+        ("farmacovigilancia", "3. Farmacovigilancia COFEPRIS")
+    };
+}
+
+<article class="card">
+    <div class="card-header-row">
+        <div>
+            <h2>Postventa, Tickets de Soporte y Farmacovigilancia</h2>
+            <p class="muted" style="margin:4px 0 0;">Atención a clientes, dictámenes de retorno y reportes RAM sobre las 5 tablas de <code>postventa</code> con paginación real.</p>
+        </div>
+        <span class="tag tag-ok">@Model.Paginacion.TotalRegistros registro(s)</span>
+    </div>
+
+    <div class="query-buttons mt-12">
+        @foreach (var s in secciones)
+        {
+            <a asp-action="Index" asp-route-seccion="@s.Key"
+               class="btn btn-sm @(Model.SeccionActiva == s.Key ? "btn-primary" : "btn-outline")">
+                @s.Label
+            </a>
+        }
+    </div>
+</article>
+
+@if (Model.SeccionActiva == "tickets")
+{
+    <div class="grid-2 mt-16">
+        <div class="form-stack">
+            <article class="card">
+                <h3>1. Responder Ticket Existente</h3>
+                <form asp-action="ResponderTicketAdmin" method="post" class="form-stack">
+                    @Html.AntiForgeryToken()
+                    <label>
+                        Ticket
+                        <select name="idTicket">
+                            @foreach (var t in Model.TicketsSelect)
+                            {
+                                <option value="@t.Id">@t.Texto</option>
+                            }
+                        </select>
+                    </label>
+                    <label>
+                        Nuevo estado
+                        <select name="estadoTicket">
+                            <option value="EN_PROCESO">EN_PROCESO</option>
+                            <option value="RESUELTO">RESUELTO</option>
+                            <option value="CERRADO">CERRADO</option>
+                        </select>
+                    </label>
+                    <label>Respuesta <textarea name="mensajeCuerpo" rows="2" required placeholder="Indicaciones o resolución para el cliente..."></textarea></label>
+                    <button type="submit" class="btn btn-primary">Enviar Respuesta</button>
+                </form>
+            </article>
+
+            <article class="card">
+                <h3>2. Abrir Ticket para Cliente</h3>
+                <form asp-action="CrearTicketAdmin" method="post" class="form-stack">
+                    @Html.AntiForgeryToken()
+                    <label>
+                        Cliente
+                        <select name="idCliente">
+                            @foreach (var c in Model.ClientesSelect)
+                            {
+                                <option value="@c.Id">@c.Texto</option>
+                            }
+                        </select>
+                    </label>
+                    <div class="grid-2-tight">
+                        <label>
+                            Categoría
+                            <select name="categoriaTicket">
+                                <option value="CONSULTA">CONSULTA</option>
+                                <option value="ENVIO">ENVIO</option>
+                                <option value="DERMATOLOGIA">DERMATOLOGIA</option>
+                                <option value="FACTURACION">FACTURACION</option>
+                            </select>
+                        </label>
+                        <label>
+                            Prioridad
+                            <select name="prioridad">
+                                <option value="ALTA">ALTA</option>
+                                <option value="MEDIA" selected>MEDIA</option>
+                                <option value="BAJA">BAJA</option>
+                            </select>
+                        </label>
+                    </div>
+                    <label>Asunto <input type="text" name="asunto" required maxlength="120" placeholder="Seguimiento de rutina o entrega" /></label>
+                    <label>Mensaje inicial <textarea name="mensajeInicial" rows="2" required></textarea></label>
+                    <button type="submit" class="btn btn-secondary btn-sm">Crear Ticket</button>
+                </form>
+            </article>
+        </div>
+
+        <article class="card">
+            <h2>Tickets de Soporte</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Folio</th><th>Cliente</th><th>Asunto</th><th>Prioridad</th><th>Estado</th><th>Msjs</th><th>Último mensaje</th></tr></thead>
+                    <tbody>
+                        @foreach (var t in Model.Tickets)
+                        {
+                            <tr>
+                                <td><code>@t.FolioTicket</code></td>
+                                <td>@t.Cliente</td>
+                                <td><strong>@t.Asunto</strong><br /><span class="muted">@t.CategoriaTicket</span></td>
+                                <td><span class="tag @(t.Prioridad == "ALTA" ? "tag-rx" : "")">@t.Prioridad</span></td>
+                                <td><span class="tag @(t.EstadoTicket == "RESUELTO" ? "tag-ok" : "tag-cold")">@t.EstadoTicket</span></td>
+                                <td>@t.TotalMensajes</td>
+                                <td class="muted">@(t.UltimoMensaje is not null && t.UltimoMensaje.Length > 45 ? t.UltimoMensaje[..45] + "…" : t.UltimoMensaje)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <partial name="_Paginacion" model="Model.Paginacion" />
+        </article>
+    </div>
+}
+else if (Model.SeccionActiva == "rma")
+{
+    <div class="grid-2 mt-16">
+        @if (puedeInspeccionarRma)
+        {
+            <div class="form-stack">
+                <article class="card">
+                    <h3>1. Vincular Producto a Solicitud RMA</h3>
+                    <form asp-action="AgregarRmaDetalle" method="post" class="form-stack">
+                        @Html.AntiForgeryToken()
+                        <label>
+                            Solicitud RMA
+                            <select name="idSolicitudRma">
+                                @foreach (var s in Model.SolicitudesRmaSelect)
+                                {
+                                    <option value="@s.Id">@s.Texto</option>
+                                }
+                            </select>
+                        </label>
+                        <div class="grid-2-tight">
+                            <label>
+                                Detalle de orden
+                                <select name="idOrdenDetalle">
+                                    @foreach (var d in Model.OrdenesDetallesSelect)
+                                    {
+                                        <option value="@d.Id">@d.Texto</option>
+                                    }
+                                </select>
+                            </label>
+                            <label>Cantidad devuelta <input type="number" min="1" name="cantidadDevuelta" value="1" /></label>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-sm">Agregar Detalle RMA</button>
+                    </form>
+                </article>
+
+                <article class="card">
+                    <h3>2. Inspección Sanitaria de Retorno</h3>
+                    <form asp-action="RegistrarInspeccionRetorno" method="post" class="form-stack">
+                        @Html.AntiForgeryToken()
+                        <label>
+                            Detalle RMA
+                            <select name="idRmaDetalle">
+                                @foreach (var rd in Model.RmaDetallesSelect)
+                                {
+                                    <option value="@rd.Id">@rd.Texto</option>
+                                }
+                            </select>
+                        </label>
+                        <div class="grid-2-tight">
+                            <label>% Contenido usado <input type="number" step="0.5" min="0" max="100" name="contenidoUsadoPorcentaje" value="0" /></label>
+                            <label>
+                                Destino autorizado
+                                <select name="destinoSanitarioAutorizado">
+                                    <option value="REINGRESO_STOCK">REINGRESO_STOCK</option>
+                                    <option value="CUARENTENA_QA">CUARENTENA_QA</option>
+                                    <option value="DESTRUCCION_SANITARIA">DESTRUCCION_SANITARIA</option>
+                                </select>
+                            </label>
+                        </div>
+                        <label class="checkbox-row"><input type="checkbox" name="selloSeguridadFueAbierto" value="true" /> <span>Sello de seguridad abierto</span></label>
+                        <label>Dictamen del auditor <input type="text" name="dictamenAuditor" required placeholder="Producto sellado apto para reingreso / destrucción" /></label>
+                        <button type="submit" class="btn btn-secondary">Guardar Dictamen</button>
+                    </form>
+                </article>
+            </div>
+        }
+
+        <article class="card">
+            <h2>Detalles RMA e Inspecciones de Retorno</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>RMA</th><th>Orden</th><th>Producto</th><th>Cant.</th><th>Sello</th><th>Destino</th><th>Dictamen</th></tr></thead>
+                    <tbody>
+                        @foreach (var r in Model.RmaInspecciones)
+                        {
+                            <tr>
+                                <td><code>@r.FolioRma</code></td>
+                                <td>@r.FolioOrden</td>
+                                <td><strong>@r.Producto</strong><br /><span class="muted">@r.SkuCodigo</span></td>
+                                <td>@r.CantidadDevuelta</td>
+                                <td>@(r.SelloAbierto.HasValue ? (r.SelloAbierto.Value ? "Abierto" : "Intacto") : "Pendiente")</td>
+                                <td>
+                                    @if (string.IsNullOrWhiteSpace(r.DestinoSanitario))
+                                    {
+                                        <span class="tag">Sin dictamen</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="tag @(r.DestinoSanitario == "REINGRESO_STOCK" ? "tag-ok" : "tag-rx")">@r.DestinoSanitario</span>
+                                    }
+                                </td>
+                                <td class="muted">@(r.DictamenAuditor ?? "—")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <partial name="_Paginacion" model="Model.Paginacion" />
+        </article>
+    </div>
+}
+else if (Model.SeccionActiva == "farmacovigilancia")
+{
+    <div class="grid-2 mt-16">
+        <article class="card">
+            <h2>Registrar Reporte RAM (Farmacovigilancia)</h2>
+            <form asp-action="RegistrarReporteRamAdmin" method="post" class="form-stack">
+                @Html.AntiForgeryToken()
+                <label>
+                    Cliente
+                    <select name="idCliente">
+                        @foreach (var c in Model.ClientesSelect)
+                        {
+                            <option value="@c.Id">@c.Texto</option>
+                        }
+                    </select>
+                </label>
+                <div class="grid-2-tight">
+                    <label>
+                        Producto
+                        <select name="idProducto">
+                            @foreach (var p in Model.ProductosSelect)
+                            {
+                                <option value="@p.Id">@p.Texto</option>
+                            }
+                        </select>
+                    </label>
+                    <label>
+                        Lote
+                        <select name="idLote">
+                            @foreach (var l in Model.LotesSelect)
+                            {
+                                <option value="@l.Id">@l.Texto</option>
+                            }
+                        </select>
+                    </label>
+                </div>
+                <label>Fecha aparición síntomas <input type="date" name="fechaAparicionSintomas" value="@DateTime.Today.ToString("yyyy-MM-dd")" required /></label>
+                <label>Síntomas de reacción adversa <textarea name="sintomasReaccionAdversa" rows="2" required placeholder="Eritema leve o irritación localizada..."></textarea></label>
+                <div class="grid-2-tight">
+                    <label class="checkbox-row"><input type="checkbox" name="requirioAtencionHospitalaria" value="true" /> <span>Atención hospitalaria</span></label>
+                    <label class="checkbox-row"><input type="checkbox" name="notificadoAAutoridadSanitaria" value="true" /> <span>Notificado a COFEPRIS</span></label>
+                </div>
+                <button type="submit" class="btn btn-danger">Registrar Reporte RAM</button>
+            </form>
+        </article>
+
+        <article class="card">
+            <h2>Reportes de Farmacovigilancia (COFEPRIS)</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Folio RAM</th><th>Cliente</th><th>Producto / Lote</th><th>Síntomas</th><th>COFEPRIS</th><th>Acción</th></tr></thead>
+                    <tbody>
+                        @foreach (var rf in Model.ReportesRam)
+                        {
+                            <tr>
+                                <td><code>@rf.FolioCofeprisRam</code></td>
+                                <td>@rf.Cliente</td>
+                                <td><strong>@rf.Producto</strong><br /><span class="muted">Lote @rf.NumeroLote</span></td>
+                                <td>@rf.SintomasReaccionAdversa</td>
+                                <td>
+                                    <span class="tag @(rf.NotificadoAAutoridadSanitaria ? "tag-ok" : "tag-rx")">
+                                        @(rf.NotificadoAAutoridadSanitaria ? "Notificado" : "Pendiente")
+                                    </span>
+                                </td>
+                                <td>
+                                    @if (puedeNotificarCofepris && !rf.NotificadoAAutoridadSanitaria)
+                                    {
+                                        <form asp-action="NotificarCofepris" method="post" style="display:inline;">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="idReporte" value="@rf.Id" />
+                                            <button type="submit" class="btn btn-outline btn-sm">Notificar</button>
+                                        </form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <partial name="_Paginacion" model="Model.Paginacion" />
+        </article>
+    </div>
+}

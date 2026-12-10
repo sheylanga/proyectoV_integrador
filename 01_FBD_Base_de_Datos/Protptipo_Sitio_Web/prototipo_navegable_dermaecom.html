@@ -1,0 +1,1505 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DermaCare — Prototipo Navegable de Alta Fidelidad (Modelo de Interfaces)</title>
+  <style>
+    :root {
+      --bg: #f3f7f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fbfc;
+      --border: #d9e3ec;
+      --border-strong: #bfd0de;
+      --text: #14222f;
+      --muted: #5a6f82;
+      --topbar: #0d2630;
+      --topbar-2: #123745;
+      --primary: #0d7a71;
+      --primary-hover: #095d56;
+      --primary-soft: #e6f6f4;
+      --teal: #14b8a6;
+      --blue: #1d4ed8;
+      --blue-soft: #dbeafe;
+      --amber: #b45309;
+      --amber-soft: #fef3c7;
+      --danger: #b91c1c;
+      --danger-soft: #fee2e2;
+      --ok: #047857;
+      --ok-soft: #d1fae5;
+      --purple: #6d28d9;
+      --purple-soft: #ede9fe;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 4px 18px rgba(13, 38, 48, 0.07);
+      --shadow-lg: 0 14px 36px rgba(13, 38, 48, 0.14);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      background: #e6edf2;
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    /* Prototype Studio Bar */
+    .proto-studio-bar {
+      background: #081820;
+      color: #cfe4ea;
+      padding: 8px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      border-bottom: 1px solid #1b3b49;
+      position: sticky;
+      top: 0;
+      z-index: 90;
+    }
+    .studio-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .studio-pill {
+      background: #102b36;
+      border: 1px solid #245063;
+      color: #dff4f7;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .studio-select, .studio-btn {
+      background: #102b36;
+      color: #fff;
+      border: 1px solid #2c6075;
+      border-radius: 6px;
+      padding: 4px 9px;
+      font-size: 12px;
+      cursor: pointer;
+      width: auto;
+    }
+    .studio-btn.active {
+      background: var(--teal);
+      color: #052622;
+      border-color: var(--teal);
+      font-weight: 700;
+    }
+
+    /* Viewport Frame */
+    .viewport-stage {
+      transition: max-width 0.25s ease, margin 0.25s ease, box-shadow 0.25s ease;
+      margin: 0 auto;
+      background: var(--bg);
+      min-height: calc(100vh - 42px);
+    }
+    .viewport-stage.tablet {
+      max-width: 880px;
+      margin: 18px auto;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 8px solid #182b36;
+      box-shadow: var(--shadow-lg);
+    }
+    .viewport-stage.mobile {
+      max-width: 420px;
+      margin: 18px auto;
+      border-radius: 26px;
+      overflow: hidden;
+      border: 10px solid #182b36;
+      box-shadow: var(--shadow-lg);
+    }
+
+    /* App Topbar */
+    .app-topbar {
+      background: linear-gradient(120deg, var(--topbar), var(--topbar-2));
+      color: #fff;
+      padding: 14px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+    }
+    .brand-logo {
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #2dd4bf, #0d7a71);
+      color: #042421;
+      font-weight: 800;
+      font-size: 16px;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 4px 12px rgba(20, 184, 166, 0.35);
+    }
+    .brand h1 { margin: 0; font-size: 17px; letter-spacing: -0.01em; }
+    .brand small { color: #a7cbd4; font-size: 11.5px; display: block; }
+
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .engine-badge {
+      background: rgba(20, 184, 166, 0.2);
+      border: 1px solid rgba(45, 212, 191, 0.5);
+      color: #99f6e4;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .user-chip {
+      background: rgba(255, 255, 255, 0.11);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .role-badge {
+      background: var(--teal);
+      color: #052622;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 10.5px;
+    }
+
+    /* Navigation Tabs */
+    .module-nav {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .nav-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .nav-btn:hover { background: var(--surface-alt); color: var(--text); border-color: var(--border); }
+    .nav-btn.active {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(13, 122, 113, 0.24);
+    }
+    .nav-btn.locked {
+      opacity: 0.45;
+      border-style: dashed;
+      border-color: var(--border);
+    }
+
+    /* Main Container */
+    .app-main {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    /* Module Header Banner */
+    .module-banner {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--primary);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: var(--shadow);
+    }
+    .module-banner h2 { margin: 0 0 3px; font-size: 18px; }
+    .module-banner p { margin: 0; font-size: 12.5px; color: var(--muted); }
+
+    /* Cards & Grids */
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .layout-sidebar { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 18px; }
+    .viewport-stage.tablet .grid-4, .viewport-stage.tablet .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .viewport-stage.tablet .layout-sidebar { grid-template-columns: 1fr; }
+    .viewport-stage.mobile .grid-4, .viewport-stage.mobile .grid-3, .viewport-stage.mobile .grid-2, .viewport-stage.mobile .layout-sidebar { grid-template-columns: 1fr; }
+    @media (max-width: 960px) {
+      .grid-4, .grid-3, .layout-sidebar { grid-template-columns: 1fr; }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+    code {
+      background: #edf5f7;
+      color: #0b5d56;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 0.9em;
+    }
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .card-header h3 { margin: 0; font-size: 15px; }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+    }
+    .kpi-label { font-size: 11.5px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
+    .kpi-value { font-size: 24px; font-weight: 800; margin: 4px 0 2px; color: var(--text); }
+    .kpi-sub { font-size: 12px; color: var(--muted); }
+
+    /* Tags & Badges */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #edf2f7;
+      color: #334155;
+      white-space: nowrap;
+    }
+    .tag-ok { background: var(--ok-soft); color: var(--ok); }
+    .tag-warn { background: var(--amber-soft); color: var(--amber); }
+    .tag-danger { background: var(--danger-soft); color: var(--danger); }
+    .tag-blue { background: var(--blue-soft); color: var(--blue); }
+    .tag-purple { background: var(--purple-soft); color: var(--purple); }
+    .tag-teal { background: var(--primary-soft); color: var(--primary); }
+
+    /* Buttons & Inputs */
+    .btn {
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      padding: 8px 13px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .btn-sm { padding: 5px 10px; font-size: 11.5px; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-outline { background: #fff; border-color: var(--border-strong); color: var(--text); }
+    .btn-outline:hover { background: var(--surface-alt); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-warn { background: #d97706; color: #fff; }
+
+    input[type="text"], input[type="search"], input[type="email"], input[type="password"], input[type="number"], select, textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      background: #fff;
+      color: var(--text);
+      font-family: inherit;
+    }
+    label.field { display: block; font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 10px; }
+    label.field input, label.field select, label.field textarea { display: block; margin-top: 5px; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; background: #fff; }
+    th, td { padding: 9px 11px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { background: #f5f9fb; font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #fafcfd; }
+
+    /* Storefront Hero & Product Cards */
+    .hero-store {
+      background: linear-gradient(125deg, #0d2630 0%, #0d7a71 65%, #14b8a6 100%);
+      color: #fff;
+      border-radius: var(--radius);
+      padding: 22px 24px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      box-shadow: var(--shadow);
+    }
+    .product-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: var(--shadow);
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .product-card:hover { transform: translateY(-2px); border-color: var(--primary); }
+    .product-visual {
+      height: 124px;
+      border-radius: 10px;
+      background: linear-gradient(160deg, #edf7f6, #e2eff5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .product-visual .sku-overlay {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      font-size: 10px;
+      font-weight: 700;
+      background: rgba(255,255,255,0.92);
+      padding: 2px 7px;
+      border-radius: 6px;
+      color: var(--text);
+    }
+
+    /* Sensitive Data Box (LFPDPPP) */
+    .lfpdppp-box {
+      background: #fff5f5;
+      border: 1px solid #fecaca;
+      border-left: 4px solid var(--danger);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      font-size: 12.5px;
+    }
+
+    /* Timeline */
+    .timeline { display: flex; flex-direction: column; gap: 12px; position: relative; padding-left: 18px; border-left: 2px solid var(--primary); }
+    .timeline-item { position: relative; background: var(--surface-alt); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; }
+    .timeline-item::before {
+      content: "";
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--primary);
+      position: absolute;
+      left: -24px;
+      top: 14px;
+      border: 2px solid #fff;
+    }
+
+    /* Modal & Drawer */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 24, 32, 0.56);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 200;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-panel {
+      background: #fff;
+      border-radius: var(--radius);
+      max-width: 700px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 20px;
+      box-shadow: var(--shadow-lg);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #0d2630;
+      color: #fff;
+      padding: 11px 16px;
+      border-radius: 10px;
+      border-left: 4px solid var(--teal);
+      font-size: 13px;
+      box-shadow: var(--shadow-lg);
+      display: none;
+      z-index: 300;
+    }
+    .toast.show { display: block; }
+
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    .subtabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .mt-12 { margin-top: 12px; }
+    .mt-16 { margin-top: 16px; }
+    .mb-12 { margin-bottom: 12px; }
+    .muted { color: var(--muted); font-size: 12.5px; }
+    .mono { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+  </style>
+</head>
+<body>
+
+  <!-- Barra de Control del Prototipo (Simulación Académica AMSI) -->
+  <div class="proto-studio-bar">
+    <div class="studio-group">
+      <span class="studio-pill">PROTOTIPO NAVEGABLE ALTA FIDELIDAD · AMSI IFE-1005</span>
+      <span>Simular Rol RBAC:</span>
+      <select id="roleSwitcher" class="studio-select" aria-label="Simular rol RBAC">
+        <option value="ADMIN">ADMIN (Administrador Global)</option>
+        <option value="CLIENTE">CLIENTE (Paciente / Comprador)</option>
+        <option value="DERMOCONSULTOR">DERMOCONSULTOR (Médico / Clínico)</option>
+        <option value="ALMACEN_WMS">ALMACEN_WMS (Operador FEFO / Cadena Fría)</option>
+        <option value="FACTURACION">FACTURACION (Fiscal SAT / Pagos)</option>
+        <option value="AUDITOR_COFEPRIS">AUDITOR_COFEPRIS (Regulatorio / RAM)</option>
+      </select>
+    </div>
+    <div class="studio-group">
+      <span>Vista:</span>
+      <button class="studio-btn active" onclick="setViewport('desktop', this)">Desktop</button>
+      <button class="studio-btn" onclick="setViewport('tablet', this)">Tablet</button>
+      <button class="studio-btn" onclick="setViewport('mobile', this)">Móvil</button>
+      <button class="studio-btn" onclick="openCartModal()">🛒 Carrito (<span id="cartCount">2</span>)</button>
+    </div>
+  </div>
+
+  <div id="viewportStage" class="viewport-stage">
+    <!-- Topbar Principal de la Aplicación -->
+    <header class="app-topbar">
+      <div class="brand" onclick="goScreen('catalogo')">
+        <div class="brand-logo">DC</div>
+        <div>
+          <h1>DermaCare E-Commerce Clínico</h1>
+          <small>150 Tablas · 14 Esquemas · Trazabilidad FEFO, CFDI 4.0 &amp; COFEPRIS</small>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="engine-badge" id="engineBtn" onclick="toggleEngine()" title="Simular Hot-Swap de motor BD">
+          BD Activa: SQL Server (EcommerceSaludBellezaDB) ⇄
+        </button>
+        <div class="user-chip">
+          <span id="activeUserLabel">administrador@dermacare.mx</span>
+          <span class="role-badge" id="activeRoleBadge">ADMIN</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Menú de Módulos Diseñados -->
+    <nav class="module-nav" id="moduleNav">
+      <button class="nav-btn active" data-screen="catalogo" data-roles="ALL" onclick="goScreen('catalogo')">1. Catálogo &amp; INCI</button>
+      <button class="nav-btn" data-screen="perfil" data-roles="ADMIN,CLIENTE,DERMOCONSULTOR" onclick="goScreen('perfil')">2. Perfil Cutáneo &amp; LFPDPPP</button>
+      <button class="nav-btn" data-screen="checkout" data-roles="ADMIN,CLIENTE,FACTURACION" onclick="goScreen('checkout')">3. Checkout, Pagos &amp; CFDI 4.0</button>
+      <button class="nav-btn" data-screen="recetas" data-roles="ADMIN,CLIENTE,DERMOCONSULTOR" onclick="goScreen('recetas')">4. Recetas Digitales Rx</button>
+      <button class="nav-btn" data-screen="promos" data-roles="ADMIN,CLIENTE" onclick="goScreen('promos')">5. Promociones &amp; Beauty-Box</button>
+      <button class="nav-btn" data-screen="wms" data-roles="ADMIN,ALMACEN_WMS,AUDITOR_COFEPRIS" onclick="goScreen('wms')">6. WMS FEFO &amp; Cadena Fría</button>
+      <button class="nav-btn" data-screen="compras" data-roles="ADMIN,ALMACEN_WMS" onclick="goScreen('compras')">7. Compras &amp; QA Sanitario</button>
+      <button class="nav-btn" data-screen="envios" data-roles="ADMIN,CLIENTE,ALMACEN_WMS,FACTURACION" onclick="goScreen('envios')">8. Envíos Split &amp; Rastreo</button>
+      <button class="nav-btn" data-screen="postventa" data-roles="ADMIN,CLIENTE,ALMACEN_WMS,DERMOCONSULTOR,AUDITOR_COFEPRIS" onclick="goScreen('postventa')">9. Postventa RMA &amp; COFEPRIS</button>
+      <button class="nav-btn" data-screen="seguridad" data-roles="ADMIN,AUDITOR_COFEPRIS" onclick="goScreen('seguridad')">10. RBAC &amp; Auditoría Forense</button>
+    </nav>
+
+    <main class="app-main">
+      <div id="accessNotice" class="lfpdppp-box mb-12" style="display:none;"></div>
+
+      <!-- ==================== MÓDULO 1: CATÁLOGO Y FICHA INCI ==================== -->
+      <section id="screen-catalogo" class="screen active">
+        <div class="hero-store">
+          <div>
+            <span class="tag tag-ok" style="background:rgba(255,255,255,0.18); color:#fff; border:1px solid rgba(255,255,255,0.3);">COMPATIBLE CON TU PERFIL: PIEL MIXTA · SENSIBILIDAD MEDIA</span>
+            <h2 style="margin:8px 0 4px; font-size:22px;">Fórmulas Dermocosméticas con Registro COFEPRIS y Lote FEFO</h2>
+            <p style="margin:0; font-size:13px; color:#d4f4ef;">Recomendación clínica filtrada automáticamente según biotipo cutáneo, ingredientes INCI y alérgenos declarados.</p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-outline" onclick="goScreen('perfil')">Actualizar Diagnóstico Cutáneo</button>
+            <button class="btn btn-primary" style="background:#082026;" onclick="goScreen('checkout')">Ir a Checkout ($1,134.50)</button>
+          </div>
+        </div>
+
+        <div class="layout-sidebar">
+          <!-- Filtros Dermatológicos -->
+          <aside class="card">
+            <div class="card-header">
+              <h3>Filtros Dermatológicos</h3>
+              <span class="tag tag-teal">COFEPRIS</span>
+            </div>
+            <label class="field">Buscar producto, SKU o activo INCI
+              <input type="search" id="catalogSearch" placeholder="Ej. Niacinamida, Ceramidas, SPF..." oninput="filterCatalog()" />
+            </label>
+            <label class="field">Biotipo Cutáneo
+              <select id="skinFilter" onchange="filterCatalog()">
+                <option value="ALL">Todos los tipos de piel</option>
+                <option value="Grasa">Piel Grasa / Tendencia Acnéica</option>
+                <option value="Seca">Piel Seca / Deshidratada</option>
+                <option value="Mixta">Piel Mixta</option>
+                <option value="Sensible">Piel Sensible / Rosácea</option>
+              </select>
+            </label>
+            <label class="field">Regulación Sanitaria
+              <select id="rxFilter" onchange="filterCatalog()">
+                <option value="ALL">Todas las clasificaciones</option>
+                <option value="LIBRE">Venta Libre Dermocosmética</option>
+                <option value="RX">Requiere Receta Médica (Rx)</option>
+                <option value="FRIO">Requiere Cadena de Frío (+2 a +8 °C)</option>
+              </select>
+            </label>
+            <div class="lfpdppp-box mt-12">
+              <strong>Filtro de Seguridad Clínica:</strong><br/>
+              Alérgeno registrado: <strong>Sulfatos</strong>. Los productos incompatibles muestran advertencia preventiva antes de añadirse al carrito.
+            </div>
+          </aside>
+
+          <!-- Grid de Productos -->
+          <div>
+            <div class="card-header">
+              <div>
+                <h3 style="margin:0;">Catálogo Maestro &amp; Variantes SKU (<span id="catalogCount">6</span> fórmulas visibles)</h3>
+                <span class="muted">Tablas: <code>catalogo.productos_maestros</code>, <code>catalogo.variantes_sku</code>, <code>catalogo.formula_ingredientes</code></span>
+              </div>
+              <button class="btn btn-outline btn-sm" onclick="openCartModal()">Ver Carrito (<span id="cartCountTop">2</span>)</button>
+            </div>
+            <div class="grid-3" id="catalogGrid"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== MÓDULO 2: PERFIL CUTÁNEO Y LFPDPPP ==================== -->
+      <section id="screen-perfil" class="screen">
+        <div class="module-banner">
+          <div>
+            <h2>Módulo 2: Perfil Cutáneo Clínico, Consentimiento LFPDPPP y Rutinas AM/PM</h2>
+            <p>Esquemas <code>clientes</code> y <code>comunidad</code> · Datos personales sensibles protegidos conforme a Art. 8, 9 y 16 LFPDPPP.</p>
+          </div>
+          <span class="tag tag-danger">DATOS SENSIBLES DE SALUD (PRIVADO)</span>
+        </div>
+
+        <div class="grid-2">
+          <article class="card">
+            <div class="card-header">
+              <h3>Evaluación Cutánea y Condiciones Diagnosticadas</h3>
+              <span class="tag tag-ok">Consentimiento Token #8942</span>
+            </div>
+            <div class="grid-2">
+              <label class="field">Biotipo cutáneo (<code>clientes.tipos_piel</code>)
+                <select>
+                  <option>Piel Mixta (MIXTA_ZONAT)</option>
+                  <option>Piel Grasa / Tendencia Acnéica</option>
+                  <option>Piel Seca / Deshidratada</option>
+                  <option>Piel Sensible / Rosácea</option>
+                </select>
+              </label>
+              <label class="field">Sensibilidad Solar (Fitzpatrick)
+                <select>
+                  <option>MEDIA — Fototipo III / IV</option>
+                  <option>ALTA — Fototipo I / II</option>
+                  <option>BAJA — Fototipo V / VI</option>
+                </select>
+              </label>
+            </div>
+            <div class="grid-2">
+              <label class="field">Nivel de Oleosidad
+                <select><option>MODERADO (Zona T)</option><option>ALTO</option><option>BAJO</option></select>
+              </label>
+              <label class="field">Alergia / Restricción Declarada
+                <input type="text" value="Parabenos, Sulfatos Aniónicos" />
+              </label>
+            </div>
+            <div class="mb-12">
+              <strong style="font-size:12px;">Condiciones dermatológicas (<code>clientes.cliente_condiciones</code>):</strong>
+              <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">
+                <span class="tag tag-warn">Acné Vulgar Leve (Diagnosticado)</span>
+                <span class="tag tag-purple">Melasma Epidérmico (En seguimiento)</span>
+              </div>
+            </div>
+            <div class="lfpdppp-box">
+              <strong>Cláusula LFPDPPP (Art. 8, 9 y 16):</strong> Consentimiento expreso vigente desde <code>2026-01-20</code>. Los campos clínicos (<code>perfil_cutaneo</code>, <code>curp</code>, <code>rfc</code>, <code>evidencias</code>) permanecen cifrados y restringidos por RBAC.
+            </div>
+            <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;">
+              <button class="btn btn-primary" onclick="toast('Perfil cutáneo actualizado y algoritmo de recomendación recalculado.')">Guardar Diagnóstico Cutáneo</button>
+              <button class="btn btn-outline" onclick="toast('Solicitud ARCO (Acceso/Rectificación) registrada en clientes.solicitudes_arco.')">Ejercer Derechos ARCO</button>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-header">
+              <h3>Rutinas Recomendadas y Comunidad Verificada</h3>
+              <span class="tag tag-blue">comunidad.rutinas_recomendadas</span>
+            </div>
+            <div class="timeline">
+              <div class="timeline-item">
+                <strong>Paso 1 · Mañana (AM) — Control Seborregulador</strong>
+                <p class="muted" style="margin:4px 0 0;">Limpiador suave sin sulfatos + <strong>Sérum Niacinamida 10% + Zinc 1%</strong> (3 gotas) + Protector Solar Mineral SPF 50+.</p>
+              </div>
+              <div class="timeline-item">
+                <strong>Paso 2 · Noche (PM) — Renovación Celular</strong>
+                <p class="muted" style="margin:4px 0 0;"><strong>Retinol Microencapsulado 0.5%</strong> (noches alternas, requiere Rx) + Crema Reparadora Ceramidas.</p>
+              </div>
+            </div>
+            <h4 class="mt-16 mb-12" style="font-size:13px;">Reseñas de Pacientes con Biotipo Mixto (<code>comunidad.resenas_productos</code>)</h4>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Producto</th><th>Paciente</th><th>Calif.</th><th>Comentario Clínico</th></tr></thead>
+                <tbody>
+                  <tr><td>Sérum Niacinamida 10%</td><td>Mariana S.</td><td><span class="tag tag-ok">5.0 ★</span></td><td>Redujo brillo en zona T en 3 semanas sin irritar.</td></tr>
+                  <tr><td>Ceramide Barrier Cream</td><td>Carlos M.</td><td><span class="tag tag-ok">4.8 ★</span></td><td>Excelente soporte de barrera con uso de retinoide.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ==================== MÓDULO 3: CHECKOUT, PAGOS Y CFDI 4.0 ==================== -->
+      <section id="screen-checkout" class="screen">
+        <div class="module-banner">
+          <div>
+            <h2>Módulo 3: Checkout Transaccional, Split Multialmacén, Antifraude y CFDI 4.0</h2>
+            <p>Esquemas <code>ventas</code>, <code>pagos</code> y <code>fiscal</code> · Asignación FEFO automática entre CEDIS Monterrey y CEDIS CDMX.</p>
+          </div>
+          <span class="tag tag-ok">TLS 1.3 · Tokenización PCI-DSS</span>
+        </div>
+
+        <div class="grid-2">
+          <article class="card">
+            <div class="card-header">
+              <h3>Resumen de Orden &amp; Split Logístico FEFO</h3>
+              <span class="tag tag-blue">Folio #ORD-2026-9041</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>SKU</th><th>Producto</th><th>CEDIS / Lote FEFO</th><th>Cant.</th><th>Importe</th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td class="mono">DERMA-SKU-1001</td>
+                    <td>Sérum Niacinamida 10% + Zinc 1%</td>
+                    <td>CEDIS MTY · <span class="mono">LOT-2026-A1</span></td>
+                    <td>2</td>
+                    <td>$571.00</td>
+                  </tr>
+                  <tr>
+                    <td class="mono">DERMA-SKU-1004</td>
+                    <td>Péptido Calmante Cadena Fría</td>
+                    <td>CEDIS CDMX · <span class="mono">LOT-FRIO-08</span></td>
+                    <td>1</td>
+                    <td>$563.50</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div style="margin-top:12px; padding:12px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; font-size:12.5px;">
+              <strong>Split Multialmacén Automático:</strong> El pedido se dividirá en 2 envíos para respetar la cadena de frío (+2 a +8 °C) desde CEDIS CDMX y entregar antes desde CEDIS Monterrey sin costo extra de división.
+            </div>
+            <div style="margin-top:14px; display:flex; flex-direction:column; gap:5px; font-size:13px;">
+              <div style="display:flex; justify-content:space-between;"><span>Subtotal Bruto:</span><strong>$1,134.50 MXN</strong></div>
+              <div style="display:flex; justify-content:space-between; color:var(--ok);"><span>Cupón Clínico (DERMA10 -10%):</span><strong>-$113.45 MXN</strong></div>
+              <div style="display:flex; justify-content:space-between;"><span>IVA Trasladado (16%):</span><strong>$163.37 MXN</strong></div>
+              <div style="display:flex; justify-content:space-between;"><span>Envío Refrigerado Certificado:</span><strong>$120.00 MXN</strong></div>
+              <div style="display:flex; justify-content:space-between; font-size:16px; border-top:1px solid var(--border); padding-top:8px;"><span>Total a Pagar:</span><strong>$1,304.42 MXN</strong></div>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-header">
+              <h3>Pasarela Tokenizada &amp; Timbrado CFDI 4.0 (SAT)</h3>
+              <span class="tag tag-ok">Antifraude Score: 12/100 (Bajo Riesgo)</span>
+            </div>
+            <label class="field">Método de Pago (<code>pagos.metodos_pago</code>)
+              <select>
+                <option>Tarjeta Crédito/Débito Tokenizada (tok_1Ng8F4... · Visa *9821)</option>
+                <option>Transferencia Interbancaria SPEI / CoDi</option>
+                <option>Monedero Clínico DermaCare</option>
+              </select>
+            </label>
+            <div class="grid-2">
+              <label class="field">RFC Receptor (<code>fiscal.datos_fiscales_cliente</code>)
+                <input type="text" value="TEC981215AB1" />
+              </label>
+              <label class="field">Régimen Fiscal SAT (<code>fiscal.regimenes_sat</code>)
+                <select>
+                  <option>601 — General de Ley Personas Morales</option>
+                  <option>612 — Personas Físicas Act. Empresariales</option>
+                  <option>605 — Sueldos y Salarios</option>
+                </select>
+              </label>
+            </div>
+            <label class="field">Uso CFDI (<code>fiscal.usos_cfdi</code>)
+              <select>
+                <option>G03 — Gastos en general</option>
+                <option>D01 — Honorarios médicos, dentales y gastos hospitalarios</option>
+                <option>S01 — Sin efectos fiscales</option>
+              </select>
+            </label>
+            <div style="background:var(--surface-alt); border:1px solid var(--border); border-radius:8px; padding:10px; font-size:12px;">
+              <strong>Último Timbrado PAC Verificado (<code>fiscal.facturas_cfdi</code>):</strong><br/>
+              UUID SAT: <span class="mono">8A2F44E1-9B10-4D32-9C11-7084E91A2201</span> · Estatus: <span class="tag tag-ok">TIMBRADO SAT</span>
+            </div>
+            <button class="btn btn-primary mt-12" style="width:100%;" onclick="toast('Orden #ORD-2026-9041 autorizada, lote FEFO apartado y CFDI 4.0 timbrado.')">Confirmar Pago y Timbrar CFDI 4.0 ($1,304.42 MXN)</button>
+          </article>
+        </div>
+      </section>
+
+      <!-- ==================== MÓDULO 4: RECETAS MÉDICAS DIGITALES RX ==================== -->
+      <section id="screen-recetas" class="screen">
+        <div class="module-banner">
+          <div>
+            <h2>Módulo 4: Recetas Médicas Digitales HTML y Control de Prescripción (Rx)</h2>
+            <p>Filtro automático de productos con <code>requiere_prescripcion_medica = true</code> y generación de receta imprimible con cédula profesional.</p>
+          </div>
+          <span class="tag tag-purple">NORMATIVA COFEPRIS RX</span>
+        </div>
+
+        <div class="grid-2">
+          <article class="card">
+            <div class="card-header">
+              <h3>Bandeja de Prescripciones Activas</h3>
+              <span class="tag tag-purple">3 Recetas Digitales</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Folio</th><th>Paciente</th><th>Producto Rx</th><th>Estatus</th><th>Acción</th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td class="mono">RX-2026-8812</td>
+                    <td>Mariana Sánchez F.</td>
+                    <td>Retinol Puro 0.5% Noche</td>
+                    <td><span class="tag tag-ok">SURTIDA</span></td>
+                    <td><button class="btn btn-outline btn-sm" onclick="toast('Vista previa actualizada con RX-2026-8812.')">Ver Receta</button></td>
+                  </tr>
+                  <tr>
+                    <td class="mono">RX-2026-8835</td>
+                    <td>Luis F. Villarreal</td>
+                    <td>Ácido Azelaico 15% Gel Clínico</td>
+                    <td><span class="tag tag-warn">PENDIENTE VALIDACIÓN</span></td>
+                    <td><button class="btn btn-primary btn-sm" onclick="toast('Prescripción RX-2026-8835 validada por Dermoconsultor.')">Validar</button></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="card" style="border:2px dashed #94a3b8;">
+            <div class="card-header">
+              <div>
+                <h3 style="margin:0;">Vista Imprimible — Receta Médica #RX-2026-8812</h3>
+                <span class="muted">Dr. Alejandro Méndez G. · Dermatología · Céd. Prof. 7492019-SESP</span>
+              </div>
+              <button class="btn btn-primary btn-sm" onclick="window.print()">Imprimir Receta HTML</button>
+            </div>
+            <div style="font-size:12.5px; background:var(--surface-alt); padding:12px; border-radius:8px; border:1px solid var(--border);">
+              <p style="margin:0 0 6px;"><strong>Paciente:</strong> Mariana Sánchez Fuentes · <strong>Biotipo:</strong> Piel Sensible / Mixta</p>
+              <p style="margin:0 0 6px;"><strong>Medicamento / Activo:</strong> Retinol Microencapsulado 0.5% (SKU: <span class="mono">DERMA-SKU-1003</span>)</p>
+              <p style="margin:0 0 6px;"><strong>Posología:</strong> Aplicar 1 pulsación nocturna lunes, miércoles y viernes sobre piel seca. Uso obligatorio de SPF 50+ diurno.</p>
+              <p style="margin:0;"><strong>Vigencia sanitaria:</strong> 30 días naturales · Sello COFEPRIS: <span class="mono">243302COF</span></p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ==================== MÓDULO 5: PROMOCIONES Y BEAUTY-BOX ==================== -->
+      <section id="screen-promos" class="screen">
+        <div class="module-banner">
+          <div>
+            <h2>Módulo 5: Promociones, Cupones Clínicos y Suscripciones Beauty-Box</h2>
+            <p>Esquemas <code>promos</code> y <code>ventas.suscripciones_cliente</code> · Precios congelados de fidelidad y reglas acumulables.</p>
+          </div>
+          <span class="tag tag-teal">2 Campañas Vigentes</span>
+        </div>
+
+        <div class="grid-3">
+          <div class="kpi-card">
+            <div class="kpi-label">Cupón Activo</div>
+            <div class="kpi-value">DERMA10</div>
+            <div class="kpi-sub">10% dto. compras ≥ $800 MXN (No Rx)</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Mi Suscripción Beauty-Box</div>
+            <div class="kpi-value">BIMESTRAL</div>
+            <div class="kpi-sub">Plan "Barrera Saludable" · -$15% precio congelado</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Próxima Renovación</div>
+            <div class="kpi-value">15 DIC 2026</div>
+            <div class="kpi-sub">Apartado automático FEFO garantizado</div>
+          </div>
+        </div>
+
+        <article class="card mt-16">
+          <div class="card-header">
+            <h3>Campañas y Cupones Promocionales (<code>promos.campanias</code> &amp; <code>promos.cupones</code>)</h3>
+            <button class="btn btn-primary btn-sm" onclick="toast('Nueva regla promocional simulada en promos.reglas_descuento.')">+ Crear Campaña</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Código</th><th>Campaña</th><th>Tipo Beneficio</th><th>Vigencia</th><th>Usos / Límite</th><th>Estatus</th></tr></thead>
+              <tbody>
+                <tr><td class="mono">DERMA10</td><td>Bienvenida Diagnóstico Cutáneo</td><td>10% Porcentual</td><td>2026-01-01 a 2026-12-31</td><td>184 / 1,000</td><td><span class="tag tag-ok">ACTIVA</span></td></tr>
+                <tr><td class="mono">FRIOGRATIS</td><td>Protección Cadena de Frío Invierno</td><td>Envío Refrigerado $0</td><td>2026-11-01 a 2026-12-20</td><td>62 / 300</td><td><span class="tag tag-ok">ACTIVA</span></td></tr>
+                <tr><td class="mono">SOLAR2X1</td><td>Prevención Fotodaño Verano</td><td>Kit 2x1 Protectores</td><td>2026-06-01 a 2026-08-31</td><td>450 / 450</td><td><span class="tag">FINALIZADA</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <!-- ==================== MÓDULO 6: WMS FEFO Y CONTROL SANITARIO IOT ==================== -->
+      <section id="screen-wms" class="screen">
+        <div class="module-banner">
+          <div>
+            <h2>Módulo 6: WMS Multialmacén FEFO, Kardex y Telemetría Cadena de Frío IoT</h2>
+            <p>Esquema <code>wms</code> (14 tablas) · Prioridad First-Expired First-Out, sensores +2 °C a +8 °C, alertas 60D/30D y transferencias CEDIS.</p>
+          </div>
+          <span class="tag tag-ok">Sensor IoT MAC AA:BB:CC:11:04 · +4.2 °C OPTIMO</span>
+        </div>
+
+        <div class="grid-4 mb-12">
+          <div class="kpi-card"><div class="kpi-label">Lotes Activos FEFO</div><div class="kpi-value">48</div><div class="kpi-sub">CEDIS Monterrey &amp; CEDIS CDMX</div></div>
+          <div class="kpi-card"><div class="kpi-label">Cámara Fría B-04</div><div class="kpi-value" style="color:var(--ok);">+4.2 °C</div><div class="kpi-sub">Rango seguro: +2.0 °C a +8.0 °C</div></div>
+          <div class="kpi-card"><div class="kpi-label">Alertas Caducidad 60D</div><div class="kpi-value" style="color:var(--amber);">3</div><div class="kpi-sub">Priorizados para salida FEFO</div></div>
+          <div class="kpi-card"><div class="kpi-label">Lotes en Cuarentena</div><div class="kpi-value" style="color:var(--danger);">1</div><div class="kpi-sub">Bloqueo sanitario preventivo</div></div>
+        </div>
+
+        <div class="subtabs">
+          <button class="btn btn-primary btn-sm" onclick="switchWmsTab('lotes', this)">1. Inventario FEFO</button>
+          <button class="btn btn-outline btn-sm" onclick="switchWmsTab('frio', this)">2. Telemetría IoT &amp; Alertas</button>
+          <button class="btn btn-outline btn-sm" onclick="switchWmsTab('kardex', this)">3. Movimientos Kardex</button>
+        </div>
+
+        <article class="card wms-tab" id="wms-tab-lotes">
+          <div class="card-header">
+            <h3>Existencias por Lote y Ubicación (Ordenado por Caducidad FEFO)</h3>
+            <button class="btn btn-primary btn-sm" onclick="toast('Alta de lote registrada en wms.lotes_fabricacion_sanitaria + Kardex entrada.')">+ Alta Lote Sanitario</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Lote</th><th>SKU / Producto</th><th>Almacén / Ubicación</th><th>Caducidad</th><th>Disponible</th><th>Apartado</th><th>Estado</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td class="mono">LOT-2026-A1</td>
+                  <td>DERMA-SKU-1001 · Sérum Niacinamida 10%</td>
+                  <td>CEDIS MTY / Z-A1 / Rack A-02</td>
+                  <td><strong>2027-01-15</strong></td>
+                  <td>42</td>
+                  <td>6</td>
+                  <td><span class="tag tag-warn">ALERTA 60D</span></td>
+                </tr>
+                <tr>
+                  <td class="mono">LOT-FRIO-08</td>
+                  <td>DERMA-SKU-1004 · Péptido Calmante Frío</td>
+                  <td>CEDIS CDMX / Z-FRIO / Rack B-04</td>
+                  <td><strong>2027-10-14</strong></td>
+                  <td>18</td>
+                  <td>2</td>
+                  <td><span class="tag tag-blue">CADENA FRÍA OK</span></td>
+                </tr>
+                <tr>
+                  <td class="mono">LOT-2026-RET19</td>
+                  <td>DERMA-SKU-1003 · Retinol Puro 0.5%</td>
+                  <td>CEDIS MTY / Z-RX / Bóveda C-01</td>
+                  <td><strong>2027-11-30</strong></td>
+                  <td>0</td>
+                  <td>0</td>
+                  <td><span class="tag tag-danger">CUARENTENA QA</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+
+        <article class="card wms-tab" id="wms-tab-frio" style="display:none;">
+          <div class="card-header">
+            <h3>Bitácora de Temperatura y Humedad (<code>wms.registro_temperatura_humedad</code>)</h3>
+            <span class="tag tag-ok">0 Excursiones Térmicas (Últimas 72h)</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Fecha/Hora</th><th>Almacén / Zona</th><th>Sensor MAC</th><th>Temp (°C)</th><th>Humedad (%)</th><th>Dictamen IoT</th></tr></thead>
+              <tbody>
+                <tr><td>2026-11-28 19:45</td><td>CEDIS CDMX · Cámara Fría B-04</td><td class="mono">AA:BB:CC:11:04</td><td>+4.2 °C</td><td>48%</td><td><span class="tag tag-ok">CONFORME</span></td></tr>
+                <tr><td>2026-11-28 18:45</td><td>CEDIS CDMX · Cámara Fría B-04</td><td class="mono">AA:BB:CC:11:04</td><td>+4.4 °C</td><td>49%</td><td><span class="tag tag-ok">CONFORME</span></td></tr>
+                <tr><td>2026-11-28 17:45</td><td>CEDIS MTY · Zona Seca Z-A1</td><td class="mono">AA:BB:CC:22:09</td><td>+20.5 °C</td><td>42%</td><td><span class="tag tag-ok">CONFORME</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+
+        <article class="card wms-tab" id="wms-tab-kardex" style="display:none;">
+          <div class="card-header">
+            <h3>Libro Mayor de Inventarios (<code>wms.kardex_movimientos</code>)</h3>
+            <span class="tag tag-teal">Trazabilidad Saldo Anterior → Saldo Resultante</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Folio Doc.</th><th>Movimiento</th><th>Lote</th><th>Cantidad</th><th>Saldo Ant. → Nuevo</th><th>Responsable</th></tr></thead>
+              <tbody>
+                <tr><td class="mono">ORD-2026-9041</td><td>Salida Venta E-Commerce</td><td class="mono">LOT-2026-A1</td><td>-2</td><td>44 → 42</td><td>Sistema FEFO</td></tr>
+                <tr><td class="mono">REC-2026-0492</td><td>Entrada Compra COA OK</td><td class="mono">LOT-FRIO-08</td><td>+20</td><td>0 → 20</td><td>Q.F.B. Laura Treviño</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <!-- ==================== MÓDULO 7: COMPRAS Y QA SANITARIO ==================== -->
+      <section id="screen-compras" class="screen">
+        <div class="module-banner">
+          <div>
+            <h2>Módulo 7: Compras a Laboratorios, Recepción en Andén y Control de Calidad (QA)</h2>
+            <p>Esquema <code>compras</code> (12 tablas) · Requisiciones, órdenes de compra negociadas por SKU y dictamen COA antes de liberar inventario.</p>
+          </div>
+          <span class="tag tag-teal">12 Tablas de Abastecimiento</span>
+        </div>
+
+        <div class="grid-2">
+          <article class="card">
+            <div class="card-header">
+              <h3>Órdenes de Compra a Proveedores / Laboratorios</h3>
+              <button class="btn btn-primary btn-sm" onclick="toast('Nueva Orden de Compra #OC-2026-312 emitida a Laboratorio L\'Oréal Derm.')">+ Nueva OC</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Folio OC</th><th>Proveedor</th><th>CEDIS Destino</th><th>Total MXN</th><th>Estatus</th></tr></thead>
+                <tbody>
+                  <tr><td class="mono">OC-2026-309</td><td>L'Oréal Dermocosmética México</td><td>CEDIS Monterrey</td><td>$148,460.00</td><td><span class="tag tag-ok">RECIBIDA QA OK</span></td></tr>
+                  <tr><td class="mono">OC-2026-310</td><td>Laboratorios Pierre Fabre</td><td>CEDIS CDMX Frío</td><td>$92,300.00</td><td><span class="tag tag-warn">EN INSPECCIÓN ANDÉN</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-header">
+              <h3>Checklist de Inspección Sanitaria en Recepción</h3>
+              <span class="tag tag-blue">Embarque EMB-2026-0492</span>
+            </div>
+            <label class="field">Químico Farmacobiólogo Responsable
+              <input type="text" value="Q.F.B. Laura Treviño (Céd. 98402)" readonly />
+            </label>
+            <div style="display:flex; flex-direction:column; gap:6px; font-size:12.5px; margin-bottom:12px;">
+              <label><input type="checkbox" checked /> Sellos inviolables íntegros sin fugas</label>
+              <label><input type="checkbox" checked /> Certificado Analítico de Lote (COA) adjunto y vigente</label>
+              <label><input type="checkbox" checked /> Telemetría transporte sin excursión térmica (&lt; +8.0 °C)</label>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button class="btn btn-primary" onclick="toast('Recepción aprobada: stock liberado en wms.inventario_lotes_ubicacion.')">Aprobar e Ingresar a FEFO</button>
+              <button class="btn btn-danger" onclick="toast('Lote enviado a cuarentena sanitaria y notificación a compras.devoluciones_proveedor.')">Rechazar a Cuarentena</button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ==================== MÓDULO 8: ENVÍOS SPLIT Y RASTREO 3PL ==================== -->
+      <section id="screen-envios" class="screen">
+        <div class="module-banner">
+          <div>
+            <h2>Módulo 8: Logística de Envíos 3PL, Contenido de Paquetes por Lote y Rastreo Cliente</h2>
+            <p>Esquema <code>envios</code> (12 tablas) · Empaque ternario (<code>bulto × partida × lote sanitario</code>) y eventos de paquetería en tiempo real.</p>
+          </div>
+          <span class="tag tag-blue">Guía Activa: EST-889012441-MX</span>
+        </div>
+
+        <div class="grid-2">
+          <article class="card">
+            <div class="card-header">
+              <h3>Despachos Split de la Orden #ORD-2026-9041</h3>
+              <span class="tag tag-ok">2 Paquetes Generados</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Despacho</th><th>Paquetería / Servicio</th><th>Origen → Destino</th><th>Lotes Contenidos</th><th>Estatus</th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td class="mono">DESP-MTY-401</td>
+                    <td>Estafeta Express 24h</td>
+                    <td>CEDIS MTY → Monclova</td>
+                    <td class="mono">LOT-2026-A1 (2 uds)</td>
+                    <td><span class="tag tag-ok">EN RUTA ENTREGA</span></td>
+                  </tr>
+                  <tr>
+                    <td class="mono">DESP-CDMX-402</td>
+                    <td>DHL Pharma Cold-Chain</td>
+                    <td>CEDIS CDMX → Monclova</td>
+                    <td class="mono">LOT-FRIO-08 (1 ud)</td>
+                    <td><span class="tag tag-blue">EN TRÁNSITO AÉREO</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-header">
+              <h3>Línea de Tiempo de Rastreo (<code>envios.eventos_rastreo</code>)</h3>
+              <span class="tag tag-teal">DESP-MTY-401</span>
+            </div>
+            <div class="timeline">
+              <div class="timeline-item">
+                <strong>EN_RUTA · 2026-11-28 08:15 · Monclova Centro</strong>
+                <p class="muted" style="margin:2px 0 0;">Unidad de reparto #44 salió a domicilio del cliente.</p>
+              </div>
+              <div class="timeline-item">
+                <strong>RECOLECTADO · 2026-11-27 17:40 · CEDIS Monterrey Parque Stiva</strong>
+                <p class="muted" style="margin:2px 0 0;">Bulto sellado con trazabilidad FEFO verificada (<code>peso_volumetrico</code> 1.25 kg).</p>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ==================== MÓDULO 9: POSTVENTA RMA Y FARMACOVIGILANCIA ==================== -->
+      <section id="screen-postventa" class="screen">
+        <div class="module-banner">
+          <div>
+            <h2>Módulo 9: Postventa, Tickets, Inspección Sanitaria RMA y Farmacovigilancia COFEPRIS</h2>
+            <p>Esquema <code>postventa</code> (7 tablas) · Gestión de devoluciones, dictamen físico de retorno y notificación NOM-220-SSA1-2012.</p>
+          </div>
+          <span class="tag tag-danger">Folio COFEPRIS: RAM-COFEPRIS-2026-009182</span>
+        </div>
+
+        <div class="grid-2">
+          <article class="card">
+            <div class="card-header">
+              <h3>Expediente RMA y Reporte de Reacción Adversa (RAM)</h3>
+              <span class="tag tag-warn">EN REVISIÓN MÉDICA</span>
+            </div>
+            <p style="font-size:12.5px; margin-top:0;">
+              <strong>Solicitud:</strong> <span class="mono">#RMA-2026-0812</span> · <strong>SKU:</strong> Retinol Puro 0.5% Noche · <strong>Lote:</strong> <span class="mono">LOT-2026-RET19</span>
+            </p>
+            <div class="lfpdppp-box">
+              <strong>Descripción clínica reportada:</strong> Eritema facial difuso y prurito a las 2 horas de aplicación nocturna. Evidencia fotográfica cifrada adjunta (<code>Lesion_Facial.jpg</code>).
+            </div>
+            <div class="mt-12" style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn btn-primary" onclick="toast('Reembolso autorizado y guía de retorno sanitaria emitida.')">Aprobar Reembolso + Retorno</button>
+              <button class="btn btn-danger" onclick="toast('Notificación RAM enviada a COFEPRIS (NOM-220-SSA1-2012) y lote puesto en cuarentena.')">Notificar a COFEPRIS &amp; Cuarentena</button>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-header">
+              <h3>Inspección Sanitaria de Retorno (<code>postventa.inspeccion_sanitaria_retorno</code>)</h3>
+              <span class="tag tag-teal">Regla Higiénica</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>RMA</th><th>Condición Empaque</th><th>Dictamen Sanitario</th><th>Destino Físico</th></tr></thead>
+                <tbody>
+                  <tr><td class="mono">RMA-2026-0812</td><td>Envase abierto (RAM)</td><td><span class="tag tag-danger">NO REACONDICIONABLE</span></td><td>Destrucción / Muestra Lab. QA</td></tr>
+                  <tr><td class="mono">RMA-2026-0804</td><td>Sello intacto sin abrir</td><td><span class="tag tag-ok">APTO REINGRESO FEFO</span></td><td>CEDIS MTY Rack A-02</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ==================== MÓDULO 10: RBAC Y AUDITORÍA FORENSE ==================== -->
+      <section id="screen-seguridad" class="screen">
+        <div class="module-banner">
+          <div>
+            <h2>Módulo 10: Matriz RBAC Multi-Rol y Auditoría Forense + 10 Consultas Avanzadas</h2>
+            <p>Esquemas <code>seguridad</code>, <code>auditoria</code> y <code>sistema</code> · Control estricto de acceso por rol e historial inmutable sin borrado físico.</p>
+          </div>
+          <span class="tag tag-ok">150 Tablas con Borrado Lógico</span>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:16px;">
+          <article class="card">
+            <div class="card-header">
+              <h3>Matriz de Seguridad RBAC (<code>seguridad.roles_permisos</code>)</h3>
+              <span class="tag tag-teal">6 Roles Activos</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Rol</th><th>Catálogo</th><th>Perfil LFPDPPP</th><th>Pagos/CFDI</th><th>WMS FEFO</th><th>COFEPRIS/Audit</th></tr></thead>
+                <tbody>
+                  <tr><td><strong>ADMIN</strong></td><td>Total</td><td>Total</td><td>Total</td><td>Total</td><td>Total</td></tr>
+                  <tr><td><strong>CLIENTE</strong></td><td>Lectura/Compra</td><td>Propio + ARCO</td><td>Propias Facturas</td><td>—</td><td>Mis RMA/Rastreo</td></tr>
+                  <tr><td><strong>DERMOCONSULTOR</strong></td><td>Ficha INCI</td><td>Clínico</td><td>—</td><td>—</td><td>Recetas Rx / RAM</td></tr>
+                  <tr><td><strong>ALMACEN_WMS</strong></td><td>Lectura SKU</td><td>Bloqueado</td><td>—</td><td>Total FEFO/IoT</td><td>Inspección Retorno</td></tr>
+                  <tr><td><strong>FACTURACION</strong></td><td>—</td><td>Solo RFC</td><td>Timbrado CFDI</td><td>—</td><td>Envíos/Pagos</td></tr>
+                  <tr><td><strong>AUDITOR_COFEPRIS</strong></td><td>Registros COF</td><td>Solo Disociado</td><td>—</td><td>Lectura Lotes</td><td>RAM + Bitácora</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-header">
+              <h3>Bitácora Inmutable &amp; Consultas Avanzadas (05 / 06 SQL)</h3>
+              <button class="btn btn-outline btn-sm" onclick="toast('Ejecución simulada de las 10 consultas analíticas SQL Server / PostgreSQL: 10/10 OK.')">Ejecutar Q1–Q10</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Hora</th><th>Usuario</th><th>Evento</th><th>Tabla Afectada</th><th>Detalle</th></tr></thead>
+                <tbody>
+                  <tr><td>19:52:10</td><td>admin@dermacare.mx</td><td><span class="tag tag-blue">CFDI_TIMBRE</span></td><td class="mono">fiscal.facturas_cfdi</td><td>Timbrado orden #ORD-2026-9041</td></tr>
+                  <tr><td>19:48:04</td><td>wms.mty@dermacare.mx</td><td><span class="tag tag-warn">FEFO_ALERTA</span></td><td class="mono">wms.alertas_caducidad</td><td>Lote LOT-2026-A1 marcado 60D</td></tr>
+                  <tr><td>19:41:22</td><td>dr.mendez@dermacare.mx</td><td><span class="tag tag-danger">RAM_COFEPRIS</span></td><td class="mono">postventa.reportes_ram</td><td>Folio RAM-COFEPRIS-2026-009182</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal Detalle INCI -->
+  <div id="inciModal" class="modal-backdrop" onclick="closeModalOnBg(event, 'inciModal')">
+    <div class="modal-panel">
+      <div class="card-header">
+        <div>
+          <h3 id="modalTitle" style="margin:0;">Ficha Clínica INCI y Trazabilidad COFEPRIS</h3>
+          <span id="modalSubtitle" class="muted"></span>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="closeModal('inciModal')">✕ Cerrar</button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- Modal Carrito -->
+  <div id="cartModal" class="modal-backdrop" onclick="closeModalOnBg(event, 'cartModal')">
+    <div class="modal-panel">
+      <div class="card-header">
+        <h3>Carrito Clínico de Compras (<code>ventas.carritos_items</code>)</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeModal('cartModal')">✕ Cerrar</button>
+      </div>
+      <div id="cartBody"></div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
+        <strong id="cartTotalLabel">Total estimado: $1,134.50 MXN</strong>
+        <button class="btn btn-primary" onclick="closeModal('cartModal'); goScreen('checkout');">Continuar al Checkout &amp; CFDI →</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const PRODUCTS = [
+      {
+        id: 1, sku: 'DERMA-SKU-1001', brand: 'La Roche-Posay', name: 'Sérum Niacinamida 10% + Zinc 1%',
+        size: 'Frasco Gotero 30 ml', skin: 'Grasa / Mixta', price: 285.50, stock: 42, cedis: 'CEDIS MTY',
+        cofepris: '243300COF', rx: false, cold: false, compatible: true,
+        inci: [
+          ['Aqua / Water', '7732-18-5', 'Solvente base', '68.0%'],
+          ['Niacinamide (Vitamina B3)', '98-92-0', 'Seborregulador / Antimanchas', '10.0%'],
+          ['Zinc PCA', '15454-75-8', 'Astringente bacteriano', '1.0%']
+        ],
+        allergenAlert: null
+      },
+      {
+        id: 2, sku: 'DERMA-SKU-1002', brand: 'CeraVe Dermatological', name: 'Crema Reparadora Ceramidas + Lípidos',
+        size: 'Tubo 50 g', skin: 'Seca / Sensible', price: 321.00, stock: 29, cedis: 'CEDIS MTY',
+        cofepris: '243301COF', rx: false, cold: false, compatible: true,
+        inci: [
+          ['Ceramide NP / AP / EOP', '100403-19-8', 'Restaurador de barrera', '3.0%'],
+          ['Hyaluronic Acid', '9004-61-9', 'Humectante epidérmico', '1.5%'],
+          ['Cholesterol', '57-88-5', 'Emoliente fisiológico', '1.2%']
+        ],
+        allergenAlert: null
+      },
+      {
+        id: 3, sku: 'DERMA-SKU-1003', brand: 'The Ordinary Deciem', name: 'Retinol Puro Microencapsulado 0.5% Noche',
+        size: 'Envase Airless 1.7 oz', skin: 'Mixta / Grasa', price: 356.50, stock: 14, cedis: 'CEDIS MTY',
+        cofepris: '243302COF', rx: true, cold: false, compatible: true,
+        inci: [
+          ['Squalane', '111-01-3', 'Vehículo emoliente estable', '82.0%'],
+          ['Retinol Microencapsulado', '68-26-8', 'Renovador celular Rx', '0.5%'],
+          ['Bisabolol', '515-69-5', 'Calmante anti-irritación', '0.4%']
+        ],
+        allergenAlert: 'Requiere Receta Médica Digital activa y uso diurno de SPF 50+.'
+      },
+      {
+        id: 4, sku: 'DERMA-SKU-1004', brand: 'SkinCeuticals Pro', name: 'Péptido Calmante Biológico Cadena Fría',
+        size: 'Ampolla Clínica 30 ml', skin: 'Sensible / Rosácea', price: 563.50, stock: 18, cedis: 'CEDIS CDMX',
+        cofepris: '243309COF', rx: false, cold: true, compatible: true,
+        inci: [
+          ['Acetyl Dipeptide-1 Cetyl Ester', '196604-48-5', 'Neuropéptido calmante', '4.0%'],
+          ['Panthenol (Pro-Vitamina B5)', '81-13-0', 'Regenerador barrera', '5.0%']
+        ],
+        allergenAlert: 'Conservación estricta entre +2 °C y +8 °C (envío refrigerado 3PL).'
+      },
+      {
+        id: 5, sku: 'DERMA-SKU-1005', brand: 'Bioderma Laboratoires', name: 'Protector Solar Mineral Fluido SPF 50+',
+        size: 'Frasco 40 ml', skin: 'Mixta / Sensible', price: 495.00, stock: 36, cedis: 'CEDIS MTY',
+        cofepris: '243315COF', rx: false, cold: false, compatible: true,
+        inci: [
+          ['Zinc Oxide (Nano-Free)', '1314-13-2', 'Filtro físico UVA/UVB', '14.5%'],
+          ['Titanium Dioxide', '13463-67-7', 'Pantalla mineral', '6.2%']
+        ],
+        allergenAlert: null
+      },
+      {
+        id: 6, sku: 'DERMA-SKU-1006', brand: 'Eucerin Clinical', name: 'Gel Limpiador Seborregulador Sulfatado',
+        size: 'Botella 200 ml', skin: 'Grasa', price: 249.00, stock: 22, cedis: 'CEDIS MTY',
+        cofepris: '243321COF', rx: false, cold: false, compatible: false,
+        inci: [
+          ['Sodium Laureth Sulfate', '9004-82-4', 'Tensoactivo aniónico', '11.0%'],
+          ['Salicylic Acid', '69-72-7', 'Queratolítico BHA', '1.8%']
+        ],
+        allergenAlert: 'ALERTA CLÍNICA: Contiene Sulfatos declarados en tus alergias cutáneas.'
+      }
+    ];
+
+    let cart = [
+      { id: 1, qty: 2 },
+      { id: 4, qty: 1 }
+    ];
+    let pgMode = false;
+
+    const ROLE_USERS = {
+      ADMIN: 'administrador@dermacare.mx',
+      CLIENTE: 'mariana.sanchez@cliente.mx',
+      DERMOCONSULTOR: 'dr.mendez@dermacare.mx',
+      ALMACEN_WMS: 'j.hernandez@wms.dermacare.mx',
+      FACTURACION: 'fiscal.cfdi@dermacare.mx',
+      AUDITOR_COFEPRIS: 'inspector.cofepris@dermacare.mx'
+    };
+
+    function renderCatalog() {
+      const q = document.getElementById('catalogSearch').value.trim().toLowerCase();
+      const skin = document.getElementById('skinFilter').value;
+      const rx = document.getElementById('rxFilter').value;
+
+      const filtered = PRODUCTS.filter(p => {
+        const matchQ = !q || p.name.toLowerCase().includes(q) || p.brand.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q);
+        const matchSkin = skin === 'ALL' || p.skin.toLowerCase().includes(skin.toLowerCase());
+        const matchRx = rx === 'ALL' || (rx === 'RX' && p.rx) || (rx === 'FRIO' && p.cold) || (rx === 'LIBRE' && !p.rx && !p.cold);
+        return matchQ && matchSkin && matchRx;
+      });
+
+      document.getElementById('catalogCount').textContent = filtered.length;
+      const grid = document.getElementById('catalogGrid');
+      grid.innerHTML = filtered.map(p => `
+        <article class="product-card">
+          <div>
+            <div class="product-visual">
+              <span class="sku-overlay">${p.sku}</span>
+              <svg width="62" height="74" viewBox="0 0 64 74" fill="none">
+                <rect x="20" y="6" width="24" height="10" rx="3" fill="#0d2630"/>
+                <rect x="24" y="16" width="16" height="6" fill="#14b8a6"/>
+                <rect x="13" y="22" width="38" height="46" rx="8" fill="#ffffff" stroke="#0d7a71" stroke-width="2.5"/>
+                <rect x="19" y="34" width="26" height="18" rx="4" fill="#e6f6f4"/>
+                <text x="32" y="46" text-anchor="middle" fill="#0d7a71" font-size="9" font-weight="bold">INCI</text>
+              </svg>
+            </div>
+            <div style="display:flex; gap:5px; flex-wrap:wrap; margin-top:10px;">
+              <span class="tag ${p.compatible ? 'tag-ok' : 'tag-danger'}">${p.compatible ? 'Compatible' : 'Alérgeno Detectado'}</span>
+              ${p.rx ? '<span class="tag tag-purple">Requiere Rx</span>' : ''}
+              ${p.cold ? '<span class="tag tag-blue">+2 a +8 °C</span>' : ''}
+            </div>
+            <h4 style="margin:8px 0 3px; font-size:14px;">${p.name}</h4>
+            <div class="muted">${p.brand} · ${p.size}</div>
+            <div class="muted" style="margin-top:4px;">COFEPRIS: <span class="mono">${p.cofepris}</span> · Stock: <strong>${p.stock}</strong> (${p.cedis})</div>
+          </div>
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
+              <strong style="font-size:16px;">$${p.price.toFixed(2)} MXN</strong>
+              <div style="display:flex; gap:6px;">
+                <button class="btn btn-outline btn-sm" onclick="openInciModal(${p.id})">Ficha INCI</button>
+                <button class="btn btn-primary btn-sm" onclick="addToCart(${p.id})">+ Agregar</button>
+              </div>
+            </div>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function filterCatalog() { renderCatalog(); }
+
+    function openInciModal(id) {
+      const p = PRODUCTS.find(x => x.id === id);
+      document.getElementById('modalTitle').textContent = p.name;
+      document.getElementById('modalSubtitle').textContent = `${p.brand} · ${p.sku} · Registro COFEPRIS ${p.cofepris}`;
+      document.getElementById('modalBody').innerHTML = `
+        <p style="font-size:13px; margin-top:0;"><strong>Biotipo sugerido:</strong> ${p.skin} · <strong>Almacén origen FEFO:</strong> ${p.cedis} (${p.stock} unidades)</p>
+        ${p.allergenAlert ? `<div class="lfpdppp-box mb-12">${p.allergenAlert}</div>` : ''}
+        <h4 style="margin:8px 0; font-size:13px;">Composición Cuantitativa INCI (<code>catalogo.formula_ingredientes</code>)</h4>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Ingrediente INCI</th><th>CAS</th><th>Función Clínica</th><th>% Conc.</th></tr></thead>
+            <tbody>
+              ${p.inci.map(i => `<tr><td><strong>${i[0]}</strong></td><td class="mono">${i[1]}</td><td>${i[2]}</td><td><strong>${i[3]}</strong></td></tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
+          <button class="btn btn-primary" onclick="addToCart(${p.id}); closeModal('inciModal');">Agregar al Carrito ($${p.price.toFixed(2)})</button>
+        </div>
+      `;
+      document.getElementById('inciModal').classList.add('open');
+    }
+
+    function addToCart(id) {
+      const p = PRODUCTS.find(x => x.id === id);
+      const item = cart.find(c => c.id === id);
+      if (item) item.qty += 1;
+      else cart.push({ id, qty: 1 });
+      syncCartBadges();
+      toast(`${p.name} agregado al carrito (${p.cedis} · FEFO).`);
+    }
+
+    function syncCartBadges() {
+      const totalItems = cart.reduce((acc, c) => acc + c.qty, 0);
+      document.getElementById('cartCount').textContent = totalItems;
+      document.getElementById('cartCountTop').textContent = totalItems;
+    }
+
+    function openCartModal() {
+      let total = 0;
+      const rows = cart.map(c => {
+        const p = PRODUCTS.find(x => x.id === c.id);
+        const sub = p.price * c.qty;
+        total += sub;
+        return `<tr>
+          <td>${p.name}<br><span class="muted">${p.sku} · ${p.cedis}</span></td>
+          <td>${c.qty}</td>
+          <td>$${sub.toFixed(2)} MXN</td>
+          <td><button class="btn btn-outline btn-sm" onclick="removeFromCart(${c.id})">Quitar</button></td>
+        </tr>`;
+      }).join('');
+
+      document.getElementById('cartBody').innerHTML = cart.length ? `
+        <div class="table-wrap">
+          <table><thead><tr><th>Producto</th><th>Cant.</th><th>Subtotal</th><th></th></tr></thead><tbody>${rows}</tbody></table>
+        </div>` : '<p class="muted">Tu carrito está vacío.</p>';
+      document.getElementById('cartTotalLabel').textContent = `Total estimado: $${total.toFixed(2)} MXN`;
+      document.getElementById('cartModal').classList.add('open');
+    }
+
+    function removeFromCart(id) {
+      cart = cart.filter(c => c.id !== id);
+      syncCartBadges();
+      openCartModal();
+    }
+
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+    function closeModalOnBg(e, id) { if (e.target.id === id) closeModal(id); }
+
+    function goScreen(key) {
+      const role = document.getElementById('roleSwitcher').value;
+      const navBtn = document.querySelector(`.nav-btn[data-screen="${key}"]`);
+      const allowedRoles = navBtn ? navBtn.dataset.roles.split(',') : ['ALL'];
+      const hasAccess = allowedRoles.includes('ALL') || allowedRoles.includes(role);
+
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(`screen-${key}`).classList.add('active');
+      if (navBtn) navBtn.classList.add('active');
+
+      const notice = document.getElementById('accessNotice');
+      if (!hasAccess) {
+        notice.style.display = 'block';
+        notice.innerHTML = `<strong>Control RBAC (` + role + `):</strong> En la aplicación productiva, el controlador MVC retorna <code>AccesoDenegado (HTTP 403)</code> para este módulo. Se muestra en modo lectura para inspección del prototipo.`;
+      } else {
+        notice.style.display = 'none';
+      }
+    }
+
+    function switchWmsTab(tab, btn) {
+      document.querySelectorAll('.wms-tab').forEach(t => t.style.display = 'none');
+      document.getElementById(`wms-tab-${tab}`).style.display = 'block';
+      btn.parentElement.querySelectorAll('.btn').forEach(b => { b.classList.remove('btn-primary'); b.classList.add('btn-outline'); });
+      btn.classList.remove('btn-outline');
+      btn.classList.add('btn-primary');
+    }
+
+    function setViewport(mode, btn) {
+      const stage = document.getElementById('viewportStage');
+      stage.classList.remove('tablet', 'mobile');
+      if (mode !== 'desktop') stage.classList.add(mode);
+      btn.parentElement.querySelectorAll('.studio-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    function toggleEngine() {
+      pgMode = !pgMode;
+      const btn = document.getElementById('engineBtn');
+      btn.textContent = pgMode
+        ? 'BD Activa: PostgreSQL 19 (Ecomerce) ⇄'
+        : 'BD Activa: SQL Server (EcommerceSaludBellezaDB) ⇄';
+      toast(`Hot-Swap simulado hacia ${pgMode ? 'PostgreSQL 19' : 'Microsoft SQL Server'}.`);
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+    }
+
+    document.getElementById('roleSwitcher').addEventListener('change', (e) => {
+      const role = e.target.value;
+      document.getElementById('activeRoleBadge').textContent = role;
+      document.getElementById('activeUserLabel').textContent = ROLE_USERS[role];
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const roles = btn.dataset.roles.split(',');
+        if (roles.includes('ALL') || roles.includes(role)) btn.classList.remove('locked');
+        else btn.classList.add('locked');
+      });
+      const current = document.querySelector('.nav-btn.active')?.dataset.screen || 'catalogo';
+      goScreen(current);
+      toast(`Sesión simulada con rol RBAC: ${role}`);
+    });
+
+    renderCatalog();
+    syncCartBadges();
+    (function initFromQuery() {
+      const p = new URLSearchParams(window.location.search);
+      const scr = p.get('screen');
+      if (scr && document.getElementById('screen-' + scr)) goScreen(scr);
+      if (p.get('wmstab')) {
+        const btn = document.querySelector(`[onclick*="switchWmsTab('${p.get('wmstab')}'"]`);
+        if (btn) switchWmsTab(p.get('wmstab'), btn);
+      }
+      if (p.get('modal') === 'inci') openInciModal(1);
+    })();
+  </script>
+</body>
+</html>

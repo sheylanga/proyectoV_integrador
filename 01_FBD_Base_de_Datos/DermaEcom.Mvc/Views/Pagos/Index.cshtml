@@ -1,0 +1,351 @@
+@model DermaEcom.Mvc.Models.ViewModels.PagosIndexVm
+@{
+    ViewData["Title"] = "Billetera, Antifraude y Reembolsos";
+    var secciones = new (string Key, string Label)[]
+    {
+        ("billeteras", "1. Billeteras y Giftcards"),
+        ("antifraude", "2. Antifraude y Reglas"),
+        ("reembolsos", "3. Reembolsos y Contracargos"),
+        ("pasarelas", "4. Pasarelas, Intentos y Multipagos")
+    };
+}
+
+<article class="card">
+    <div class="card-header-row">
+        <div>
+            <h2>Billetera Electrónica, Antifraude, Reembolsos y Pasarelas</h2>
+            <p class="muted" style="margin:4px 0 0;">Control financiero completo sobre las 10 tablas del esquema <code>pagos</code> con paginación real.</p>
+        </div>
+        <span class="tag tag-ok">@Model.Paginacion.TotalRegistros registro(s)</span>
+    </div>
+
+    <div class="query-buttons mt-12">
+        @foreach (var s in secciones)
+        {
+            <a asp-action="Index" asp-route-seccion="@s.Key"
+               class="btn btn-sm @(Model.SeccionActiva == s.Key ? "btn-primary" : "btn-outline")">
+                @s.Label
+            </a>
+        }
+    </div>
+</article>
+
+@if (Model.SeccionActiva == "billeteras")
+{
+    <div class="grid-2 mt-16">
+        <article class="card">
+            <h2>Aplicar Movimiento a Billetera Electrónica</h2>
+            <form asp-action="MovimientoBilletera" method="post" class="form-stack">
+                @Html.AntiForgeryToken()
+                <label>
+                    Cliente
+                    <select name="idCliente">
+                        @foreach (var c in Model.ClientesSelect)
+                        {
+                            <option value="@c.Id">@c.Texto</option>
+                        }
+                    </select>
+                </label>
+                <div class="grid-2-tight">
+                    <label>
+                        Tipo de movimiento
+                        <select name="tipoMovimiento">
+                            <option value="ABONO_CASHBACK">ABONO_CASHBACK</option>
+                            <option value="REEMBOLSO_WALLET">REEMBOLSO_WALLET</option>
+                            <option value="CARGO_COMPRA">CARGO_COMPRA</option>
+                        </select>
+                    </label>
+                    <label>Monto ($) <input type="number" step="0.01" min="1" name="monto" required value="150" /></label>
+                </div>
+                <label>Motivo <input type="text" name="descripcionMotivo" required placeholder="Bonificación de lealtad / ajuste" /></label>
+                <button type="submit" class="btn btn-primary">Aplicar Movimiento</button>
+            </form>
+
+            @if (Model.RedencionesGiftcards.Count > 0)
+            {
+                <h3 class="mt-16">Últimas Redenciones de Giftcard</h3>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Giftcard</th><th>Orden</th><th>Monto</th><th>Fecha</th></tr></thead>
+                        <tbody>
+                            @foreach (var rg in Model.RedencionesGiftcards)
+                            {
+                                <tr>
+                                    <td><code>@(rg.CodigoGiftcard.Length > 18 ? rg.CodigoGiftcard[..18] + "…" : rg.CodigoGiftcard)</code></td>
+                                    <td>@rg.FolioOrden</td>
+                                    <td><strong>$@rg.MontoRedimido.ToString("N2")</strong></td>
+                                    <td>@rg.FechaCreacion.ToString("MM-dd HH:mm")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </article>
+
+        <article class="card">
+            <h2>Saldos de Billetera Electrónica</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>ID</th><th>Cliente</th><th>Disponible</th><th>Retenido</th><th>Último Mov.</th></tr></thead>
+                    <tbody>
+                        @foreach (var b in Model.Billeteras)
+                        {
+                            <tr>
+                                <td>#@b.Id</td>
+                                <td>@b.Cliente</td>
+                                <td><strong>$@b.SaldoDisponible.ToString("N2")</strong></td>
+                                <td>$@b.SaldoBloqueadoRetenido.ToString("N2")</td>
+                                <td>@(b.UltimoMovimiento?.ToString("yyyy-MM-dd HH:mm") ?? "—")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <partial name="_Paginacion" model="Model.Paginacion" />
+        </article>
+    </div>
+}
+else if (Model.SeccionActiva == "antifraude")
+{
+    <div class="grid-2 mt-16">
+        <div class="form-stack">
+            <article class="card">
+                <h3>1. Nueva Regla Antifraude</h3>
+                <form asp-action="CrearReglaAntifraude" method="post" class="form-stack">
+                    @Html.AntiForgeryToken()
+                    <div class="grid-2-tight">
+                        <label>Código regla <input type="text" name="codigoRegla" required maxlength="30" placeholder="MONTO_ALTO_VIP" /></label>
+                        <label>Puntaje riesgo <input type="number" min="1" max="100" name="puntajeRiesgoAsignado" value="35" /></label>
+                    </div>
+                    <label>Descripción <input type="text" name="descripcion" required placeholder="Orden superior a $8,000 MXN" /></label>
+                    <label class="checkbox-row"><input type="checkbox" name="bloqueoAutomatico" value="true" /> <span>Bloqueo automático</span></label>
+                    <button type="submit" class="btn btn-primary btn-sm">Guardar Regla</button>
+                </form>
+            </article>
+
+            <article class="card">
+                <h3>2. Evaluar Orden Manualmente</h3>
+                <form asp-action="EvaluarOrdenAntifraude" method="post" class="form-stack">
+                    @Html.AntiForgeryToken()
+                    <label>
+                        Orden
+                        <select name="idOrden">
+                            @foreach (var o in Model.OrdenesSelect)
+                            {
+                                <option value="@o.Id">@o.Texto</option>
+                            }
+                        </select>
+                    </label>
+                    <label>
+                        Regla aplicada
+                        <select name="idReglaAntifraude">
+                            <option value="">Evaluación general</option>
+                            @foreach (var r in Model.ReglasSelect)
+                            {
+                                <option value="@r.Id">@r.Texto</option>
+                            }
+                        </select>
+                    </label>
+                    <div class="grid-2-tight">
+                        <label>Score riesgo (0-100) <input type="number" min="0" max="100" name="scoreRiesgoTotal" value="15" /></label>
+                        <label>Distancia (km) <input type="number" min="0" name="distanciaGeograficaKm" value="5" /></label>
+                    </div>
+                    <label class="checkbox-row"><input type="checkbox" name="dispositivoSospechoso" value="true" /> <span>Dispositivo sospechoso</span></label>
+                    <button type="submit" class="btn btn-secondary btn-sm">Registrar Evaluación</button>
+                </form>
+            </article>
+        </div>
+
+        <article class="card">
+            <h2>Evaluaciones Antifraude</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Orden</th><th>Regla</th><th>Score</th><th>Nivel</th><th>IP</th><th>Fecha</th></tr></thead>
+                    <tbody>
+                        @foreach (var ev in Model.EvaluacionesAntifraude)
+                        {
+                            <tr>
+                                <td><strong>@ev.FolioOrden</strong></td>
+                                <td><code>@ev.CodigoRegla</code></td>
+                                <td>@ev.ScoreRiesgoTotal</td>
+                                <td><span class="tag @(ev.NivelRiesgo == "ALTO" ? "tag-rx" : (ev.NivelRiesgo == "MEDIO" ? "tag-cold" : "tag-ok"))">@ev.NivelRiesgo</span></td>
+                                <td><code>@ev.IpOrigen</code></td>
+                                <td>@ev.FechaCreacion.ToString("yyyy-MM-dd HH:mm")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <partial name="_Paginacion" model="Model.Paginacion" />
+        </article>
+    </div>
+}
+else if (Model.SeccionActiva == "reembolsos")
+{
+    <div class="grid-2 mt-16">
+        <div class="form-stack">
+            <article class="card">
+                <h3>1. Emitir Reembolso de Transacción</h3>
+                <form asp-action="RegistrarReembolso" method="post" class="form-stack">
+                    @Html.AntiForgeryToken()
+                    <label>
+                        Transacción
+                        <select name="idTransaccion">
+                            @foreach (var t in Model.TransaccionesSelect)
+                            {
+                                <option value="@t.Id">@t.Texto</option>
+                            }
+                        </select>
+                    </label>
+                    <label>Monto a reembolsar ($) <input type="number" step="0.01" min="1" name="montoReembolsado" required value="200" /></label>
+                    <label>Motivo <input type="text" name="motivoReembolso" required placeholder="Devolución aprobada / ajuste comercial" /></label>
+                    <label class="checkbox-row"><input type="checkbox" name="acreditarABilletera" value="true" checked /> <span>Acreditar automáticamente a la Billetera Electrónica del cliente</span></label>
+                    <button type="submit" class="btn btn-primary">Procesar Reembolso</button>
+                </form>
+            </article>
+
+            <article class="card">
+                <h3>2. Registrar Contracargo (Chargeback)</h3>
+                <form asp-action="RegistrarContracargo" method="post" class="form-stack">
+                    @Html.AntiForgeryToken()
+                    <label>
+                        Transacción
+                        <select name="idTransaccion">
+                            @foreach (var t in Model.TransaccionesSelect)
+                            {
+                                <option value="@t.Id">@t.Texto</option>
+                            }
+                        </select>
+                    </label>
+                    <div class="grid-2-tight">
+                        <label>Monto disputado ($) <input type="number" step="0.01" min="1" name="montoDisputado" required value="500" /></label>
+                        <label>Límite evidencia <input type="date" name="fechaLimiteEvidencia" value="@DateTime.Today.AddDays(10).ToString("yyyy-MM-dd")" /></label>
+                    </div>
+                    <div class="grid-2-tight">
+                        <label>Motivo <input type="text" name="motivoDisputa" required placeholder="Cargo no reconocido" /></label>
+                        <label>
+                            Estatus
+                            <select name="estatusDisputa">
+                                <option value="ABIERTA">ABIERTA</option>
+                                <option value="EN_REVISION">EN_REVISION</option>
+                                <option value="GANADA">GANADA</option>
+                                <option value="PERDIDA">PERDIDA</option>
+                            </select>
+                        </label>
+                    </div>
+                    <button type="submit" class="btn btn-danger btn-sm">Registrar Contracargo</button>
+                </form>
+            </article>
+        </div>
+
+        <article class="card">
+            <h2>Reembolsos y Contracargos</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Tipo</th><th>Folio</th><th>Transacción</th><th>Monto</th><th>Motivo</th><th>Estado</th></tr></thead>
+                    <tbody>
+                        @foreach (var r in Model.ReembolsosDisputas)
+                        {
+                            <tr>
+                                <td><span class="tag @(r.Tipo == "REEMBOLSO" ? "tag-cold" : "tag-rx")">@r.Tipo</span></td>
+                                <td><code>@r.Folio</code></td>
+                                <td>@r.FolioTransaccion</td>
+                                <td><strong>$@r.Monto.ToString("N2")</strong></td>
+                                <td>@r.Motivo</td>
+                                <td>@r.Estatus</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <partial name="_Paginacion" model="Model.Paginacion" />
+        </article>
+    </div>
+}
+else if (Model.SeccionActiva == "pasarelas")
+{
+    <div class="grid-2 mt-16">
+        <div class="form-stack">
+            <article class="card">
+                <h3>1. Registrar Proveedor de Pasarela</h3>
+                <form asp-action="CrearPasarela" method="post" class="form-stack">
+                    @Html.AntiForgeryToken()
+                    <div class="grid-2-tight">
+                        <label>Código <input type="text" name="codigoPasarela" required maxlength="20" placeholder="CONEKTA" /></label>
+                        <label>Nombre comercial <input type="text" name="nombreComercial" required maxlength="60" placeholder="Conekta Pagos MX" /></label>
+                    </div>
+                    <label>URL Webhook <input type="text" name="urlWebhook" placeholder="https://webhooks.dermacare.mx/conekta" /></label>
+                    <button type="submit" class="btn btn-outline btn-sm">Guardar Pasarela</button>
+                </form>
+
+                @if (Model.Pasarelas.Count > 0)
+                {
+                    <div class="table-wrap mt-12">
+                        <table>
+                            <thead><tr><th>Código</th><th>Nombre</th><th>Webhook</th></tr></thead>
+                            <tbody>
+                                @foreach (var p in Model.Pasarelas)
+                                {
+                                    <tr><td><code>@p.CodigoPasarela</code></td><td>@p.NombreComercial</td><td><code>@p.UrlWebhook</code></td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </article>
+
+            <article class="card">
+                <h3>2. Registrar Split Multipago en Orden</h3>
+                <form asp-action="RegistrarSplitMultipago" method="post" class="form-stack">
+                    @Html.AntiForgeryToken()
+                    <label>
+                        Orden
+                        <select name="idOrden">
+                            @foreach (var o in Model.OrdenesSelect)
+                            {
+                                <option value="@o.Id">@o.Texto</option>
+                            }
+                        </select>
+                    </label>
+                    <div class="grid-2-tight">
+                        <label>
+                            Método de pago
+                            <select name="idMetodoPago">
+                                @foreach (var mp in Model.MetodosPagoSelect)
+                                {
+                                    <option value="@mp.Id">@mp.Texto</option>
+                                }
+                            </select>
+                        </label>
+                        <label>Monto asignado ($) <input type="number" step="0.01" min="1" name="montoAsignado" required value="300" /></label>
+                    </div>
+                    <label>Referencia comprobante <input type="text" name="referenciaComprobante" required placeholder="SPLIT-WALLET-01" /></label>
+                    <button type="submit" class="btn btn-secondary btn-sm">Guardar Split</button>
+                </form>
+            </article>
+        </div>
+
+        <article class="card">
+            <h2>Bitácora de Intentos de Cobro</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Transacción</th><th>Intento</th><th>HTTP</th><th>Error Banco</th><th>Fecha</th></tr></thead>
+                    <tbody>
+                        @foreach (var ic in Model.IntentosCobro)
+                        {
+                            <tr>
+                                <td><code>@ic.FolioTransaccion</code></td>
+                                <td>#@ic.NumeroIntento</td>
+                                <td><span class="tag @(ic.CodigoRespuestaHttp == 200 ? "tag-ok" : "tag-rx")">@ic.CodigoRespuestaHttp</span></td>
+                                <td class="muted">@(ic.MensajeErrorBanco ?? "Aprobado")</td>
+                                <td>@ic.FechaIntento.ToString("yyyy-MM-dd HH:mm")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <partial name="_Paginacion" model="Model.Paginacion" />
+        </article>
+    </div>
+}

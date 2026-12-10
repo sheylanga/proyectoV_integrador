@@ -1,0 +1,65 @@
+@{
+    ViewData["Title"] = "Términos y Condiciones (EULA / SaaS)";
+}
+
+<article class="card">
+    <div class="card-header-row">
+        <div>
+            <h2>Términos y Condiciones de Uso y Contrato EULA / SaaS</h2>
+            <p class="muted" style="margin:4px 0 0;">
+                CRIOSEL DERMOCOSMÉTICA Y SALUD DIGITAL S.A.P.I. DE C.V. · Plataforma <strong>DERMA-ECOM</strong> · Última actualización: Febrero 2026
+            </p>
+        </div>
+        <div class="query-buttons">
+            <button type="button" class="btn btn-outline btn-sm" onclick="window.print()">Imprimir / PDF</button>
+            <a asp-controller="Catalogo" asp-action="Index" class="btn btn-primary btn-sm">Volver al Catálogo</a>
+        </div>
+    </div>
+
+    <div class="legal-doc">
+        <section>
+            <h3>1. Consentimiento por Medios Electrónicos (Código de Comercio)</h3>
+            <p>
+                Con fundamento en los Artículos 89, 89 bis, 90, 93 y 97 del Código de Comercio y el Artículo 1803 del Código Civil Federal,
+                el usuario manifiesta su aceptación expresa e inequívoca al marcar la casilla electrónica de aceptación al crear una cuenta o confirmar un pedido.
+            </p>
+        </section>
+
+        <section>
+            <h3>2. Licencia de Uso y Restricciones (EULA / SaaS)</h3>
+            <p>
+                Se otorga al usuario una licencia personal, limitada, no exclusiva, intransferible y revocable para adquisición personal de productos cosméticos,
+                dermocosméticos, gestión de rutinas y consulta de comprobantes fiscales CFDI 4.0. Queda estrictamente prohibido realizar ingeniería inversa,
+                extracción automatizada (<em>web scraping</em>), eludir controles de autenticación RBAC o revender el acceso sin autorización escrita
+                (Arts. 211 bis 1 al 7 del Código Penal Federal).
+            </p>
+        </section>
+
+        <section>
+            <h3>3. Descargo Médico y Regulación Sanitaria (COFEPRIS / Ley General de Salud)</h3>
+            <p>
+                El módulo de cuestionario dermatológico y las rutinas recomendadas tienen fines exclusivamente informativos y cosméticos;
+                <strong>no sustituyen consulta, diagnóstico ni prescripción médica presencial</strong> emitida por un dermatólogo titulado.
+                Ante cualquier reacción adversa cutánea, suspende su uso, consulta a tu médico y repórtalo en <a asp-controller="Postventa" asp-action="MiSoporte">Soporte y RAM</a>.
+            </p>
+        </section>
+
+        <section>
+            <h3>4. Precios, Suscripciones Beauty-Box, Facturación CFDI 4.0 y Devoluciones (RMA)</h3>
+            <ul>
+                <li><strong>Precios y Facturación:</strong> Precios en Pesos Mexicanos (MXN) con IVA desglosado. Puedes solicitar tu CFDI 4.0 dentro del mismo mes calendario de compra.</li>
+                <li><strong>Suscripciones Beauty-Box:</strong> Puedes pausar o cancelar tu suscripción recurrente sin penalización con al menos <strong>5 días hábiles</strong> de anticipación a tu próximo corte.</li>
+                <li><strong>Política Sanitaria de Devoluciones (Art. 56 LFPC y COFEPRIS):</strong> Por higiene y salud pública, no se aceptan devoluciones de cosméticos o sueros con sello abierto o manipulado, salvo defecto de fábrica, daño en envío o reacción adversa documentada.</li>
+            </ul>
+        </section>
+
+        <section>
+            <h3>5. Ventas Controladas, Ofertas Opt-In y Jurisdicción (PROFECO)</h3>
+            <p>
+                Los productos marcados con prescripción médica (Art. 226 LGS) se rigen por nuestra <a asp-action="VentasControladas">Política de Ventas Controladas</a>.
+                El envío de ofertas y promociones es totalmente opcional y requiere autorización expresa del usuario (Art. 18 Bis LFPC / REPEP).
+                Para controversias de consumo digital el usuario podrá acudir ante <strong>PROFECO</strong> (Art. 76 Bis LFPC) o los tribunales competentes de Monclova, Coahuila de Zaragoza.
+            </p>
+        </section>
+    </div>
+</article>

@@ -1,0 +1,55 @@
+@model DermaEcom.Mvc.Models.ViewModels.RegisterVm
+@{
+    ViewData["Title"] = "Registro de Cliente";
+}
+
+<article class="card" style="max-width: 680px; margin: 0 auto;">
+    <h2>Registro de Nuevo Cliente</h2>
+    <p class="muted">Alta transaccional en <code>seguridad.usuarios</code>, rol <code>CLIENTE</code> y expediente <code>clientes.clientes</code>.</p>
+
+    <form asp-action="Register" method="post" class="form-stack">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="All"></div>
+
+        <div class="grid-2-tight">
+            <label>Nombres <input asp-for="Nombres" placeholder="Ana Laura" /></label>
+            <label>Primer apellido <input asp-for="PrimerApellido" placeholder="Gómez" /></label>
+        </div>
+
+        <div class="grid-2-tight">
+            <label>Segundo apellido <input asp-for="SegundoApellido" placeholder="Pérez" /></label>
+            <label>Teléfono móvil <input asp-for="TelefonoMovil" placeholder="5512345678" /></label>
+        </div>
+
+        <div class="grid-2-tight">
+            <label>Correo electrónico <input asp-for="Email" type="email" placeholder="ana.gomez@correo.mx" /></label>
+            <label>RFC (opcional) <input asp-for="Rfc" maxlength="13" placeholder="GOPA900101ABC" /></label>
+        </div>
+
+        <label>Contraseña (mínimo 8 caracteres) <input asp-for="Password" type="password" /></label>
+
+        <div class="consent-box form-stack">
+            <label class="checkbox-row">
+                <input asp-for="AceptaTerminos" type="checkbox" required />
+                <span>
+                    He leído y acepto los
+                    <a asp-controller="Legal" asp-action="Terminos" target="_blank">Términos y Condiciones (EULA)</a>
+                    y el
+                    <a asp-controller="Legal" asp-action="Privacidad" target="_blank">Aviso de Privacidad Integral (LFPDPPP)</a>.
+                </span>
+            </label>
+
+            <label class="checkbox-row">
+                <input asp-for="AceptaOfertasMarketing" type="checkbox" />
+                <span>
+                    <strong>(Opcional)</strong> Deseo recibir ofertas, promociones y novedades comerciales de CRIOSEL / DERMA-ECOM por correo electrónico o mensajería.
+                </span>
+            </label>
+        </div>
+
+        <div class="price-row">
+            <button type="submit" class="btn btn-secondary">Crear Cuenta Cliente</button>
+            <a asp-action="Login" class="btn btn-outline">Ya tengo cuenta</a>
+        </div>
+    </form>
+</article>

@@ -1,0 +1,33 @@
+@model List<DermaEcom.Mvc.Services.RolPermisoItemDto>
+@{
+    ViewData["Title"] = "Matriz de Roles y Permisos";
+}
+
+<article class="card">
+    <div class="card-header-row">
+        <h2>Matriz de Roles y Permisos (RBAC — LINQ)</h2>
+        <span class="tag tag-ok">@Model.Count asignaciones activas</span>
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Rol</th><th>Nombre</th><th>Nivel</th><th>Módulo</th><th>Permiso</th><th>Acción</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td><span class="tag">@item.CodigoRol</span></td>
+                        <td>@item.NombreRol</td>
+                        <td>@item.NivelJerarquico</td>
+                        <td>@item.ModuloSistema</td>
+                        <td><code>@item.ClavePermiso</code></td>
+                        <td>@item.Accion</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</article>

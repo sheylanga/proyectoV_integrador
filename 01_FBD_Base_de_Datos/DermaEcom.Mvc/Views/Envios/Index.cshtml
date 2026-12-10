@@ -1,0 +1,481 @@
+@model DermaEcom.Mvc.Models.ViewModels.EnviosIndexVm
+@{
+    ViewData["Title"] = "Envíos, Guías de Rastreo e Incidencias";
+    bool puedeEditarLogistica = User.IsInRole("ADMIN") || User.IsInRole("ALMACEN_WMS");
+    var secciones = new (string Key, string Label)[]
+    {
+        ("despachos", "1. Despachos, Bultos y Lotes"),
+        ("tracking", "2. Guías y Bitácora Tracking"),
+        ("incidencias", "3. Incidencias e Intentos Fallidos"),
+        ("tarifas", "4. Servicios, Tarifas y Pickup")
+    };
+}
+
+<article class="card">
+    <div class="card-header-row">
+        <div>
+            <h2>Despachos, Guías de Rastreo e Incidencias Logísticas</h2>
+            <p class="muted" style="margin:4px 0 0;">Operación completa sobre las tablas del esquema <code>envios</code> y <code>ventas.ordenes_splits_almacen</code> con paginación real.</p>
+        </div>
+        <span class="tag tag-ok">@Model.Paginacion.TotalRegistros registro(s)</span>
+    </div>
+
+    <div class="query-buttons mt-12">
+        @foreach (var s in secciones)
+        {
+            <a asp-action="Index" asp-route-seccion="@s.Key"
+               class="btn btn-sm @(Model.SeccionActiva == s.Key ? "btn-primary" : "btn-outline")">
+                @s.Label
+            </a>
+        }
+    </div>
+</article>
+
+@if (Model.SeccionActiva == "despachos")
+{
+    <div class="grid-2 mt-16">
+        <div class="form-stack">
+            <article class="card">
+                <h3>1. Generar Despacho, Bulto, Guía y Seguro</h3>
+                <form asp-action="CrearDespacho" method="post" class="form-stack">
+                    @Html.AntiForgeryToken()
+                    <label>
+                        Orden de venta
+                        <select name="idOrden">
+                            @foreach (var o in Model.OrdenesSelect)
+                            {
+                                <option value="@o.Id">@o.Texto</option>
+                            }
+                        </select>
+                    </label>
+                    <div class="grid-2-tight">
+                        <label>
+                            Paquetería
+                            <select name="idTransportista">
+                                @foreach (var t in Model.TransportistasSelect)
+                                {
+                                    <option value="@t.Id">@t.Texto</option>
+                                }
+                            </select>
+                        </label>
+                        <label>
+                            Servicio
+                            <select name="idServicioEnvio">
+                                @foreach (var s in Model.ServiciosSelect)
+                                {
+                                    <option value="@s.Id">@s.Texto</option>
+                                }
+                            </select>
+                        </label>
+                    </div>
+                    <div class="grid-2-tight">
+                        <label>Peso bruto (kg) <input type="number" step="0.1" min="0.1" name="pesoBrutoKg" value="1.5" required /></label>
+                        <label>Alto (cm) <input type="number" step="0.5" min="1" name="altoCm" value="20" required /></label>
+                    </div>
+                    <div class="grid-2-tight">
+                        <label>Ancho (cm) <input type="number" step="0.5" min="1" name="anchoCm" value="15" required /></label>
+                        <label>Largo (cm) <input type="number" step="0.5" min="1" name="largoCm" value="25" required /></label>
+                    </div>
+                    <div class="grid-2-tight">
+                        <label>Aseguradora (opcional) <input type="text" name="aseguradora" placeholder="AXA Logística" /></label>
+                        <label>Valor asegurado ($) <input type="number" step="0.01" min="0" name="valorAsegurado" value="0" /></label>
+                    </div>
+                    <label>
+                        Split / Surtido Parcial (opcional)
+                        <select name="idOrdenSplit">
+                            <option value="">Automático (usar pendiente o crear S1)</option>
+                            @foreach (var sp in Model.SplitsSelect)
+                            {
+                                <option value="@sp.Id">@sp.Texto</option>
+                            }
+                        </select>
+                    </label>
+                    <button type="submit" class="btn btn-primary">Generar Despacho y Guía</button>
+                </form>
+            </article>
+
+            <article class="card">
+                <h3>Surtido Parcial (Ordenes Splits Almacén)</h3>
+                <form asp-action="CrearSplitParcial" method="post" class="form-stack">
+                    @Html.AntiForgeryToken()
+                    <label>
+                        Orden para dividir entrega
+                        <select name="idOrden">
+                            @foreach (var o in Model.OrdenesSelect)
+                            {
+                                <option value="@o.Id">@o.Texto</option>
+                            }
+                        </select>
+                    </label>
+                    <label>Nota operativa del surtido parcial <input type="text" name="notaParcial" maxlength="250" placeholder="Se envía parte 1 ahora; parte 2 en espera de lote" /></label>
+                    <button type="submit" class="btn btn-outline btn-sm">Crear Split Parcial</button>
+                </form>
+            </article>
+
+            @if (puedeEditarLogistica)
+            {
+                <article class="card">
+                    <h3>2. Empacar Lote Sanitario en Bulto</h3>
+                    <form asp-action="EmpacarLoteBulto" method="post" class="form-stack">
+                        @Html.AntiForgeryToken()
+                        <label>
+                            Paquete / Bulto
+                            <select name="idPaqueteBulto">
+                                @foreach (var b in Model.BultosSelect)
+                                {
+                                    <option value="@b.Id">@b.Texto</option>
+                                }
+                            </select>
+                        </label>
+                        <label>
+                            Detalle de Orden
+                            <select name="idOrdenDetalle">
+                                @foreach (var d in Model.OrdenesDetallesSelect)
+                                {
+                                    <option value="@d.Id">@d.Texto</option>
+                                }
+                            </select>
+                        </label>
+                        <div class="grid-2-tight">
+                            <label>
+                                Lote sanitario
+                                <select name="idLote">
+                                    @foreach (var l in Model.LotesSelect)
+                                    {
+                                        <option value="@l.Id">@l.Texto</option>
+                                    }
+                                </select>
+                            </label>
+                            <label>Piezas <input type="number" min="1" name="cantidadPiezas" value="1" required /></label>
+                        </div>
+                        <button type="submit" class="btn btn-secondary">Empacar Lote</button>
+                    </form>
+                </article>
+            }
+        </div>
+
+        <article class="card">
+            <h2>Despachos y Guías Generadas</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Despacho</th><th>Orden</th><th>Paquetería / Servicio</th><th>Bulto</th><th>Guía Tracking</th><th>Seguro</th><th>Estado</th></tr></thead>
+                    <tbody>
+                        @foreach (var d in Model.Despachos)
+                        {
+                            <tr>
+                                <td><code>@d.FolioDespacho</code></td>
+                                <td><strong>@d.FolioOrden</strong></td>
+                                <td>@d.Transportista<br /><span class="muted">@d.ServicioEnvio</span></td>
+                                <td>@(d.CodigoBulto ?? "—")<br /><span class="muted">@(d.PesoBrutoKg.HasValue ? $"{d.PesoBrutoKg:N2} kg" : "")</span></td>
+                                <td><code>@(d.NumeroGuiaTracking ?? "Sin guía")</code></td>
+                                <td>@(d.PolizaSeguro ?? "—")</td>
+                                <td><span class="tag @(d.EstadoEnvio == "ENTREGADO" ? "tag-ok" : "tag-cold")">@d.EstadoEnvio</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <partial name="_Paginacion" model="Model.Paginacion" />
+
+            @if (Model.SplitsOrdenes.Count > 0)
+            {
+                <h3 class="mt-16">Splits de Surtido Parcial Activos</h3>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Sub-Folio</th><th>Orden</th><th>Estado Split</th><th>Nota / Instrucción</th><th>Fecha</th></tr></thead>
+                        <tbody>
+                            @foreach (var sp in Model.SplitsOrdenes)
+                            {
+                                <tr>
+                                    <td><code>@sp.SubFolioSplit</code></td>
+                                    <td>@sp.FolioOrden</td>
+                                    <td><span class="tag tag-cold">@sp.EstadoSplit</span></td>
+                                    <td class="muted">@(sp.NotaInstruccion ?? "—")</td>
+                                    <td>@sp.FechaCreacion.ToString("yyyy-MM-dd HH:mm")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </article>
+    </div>
+}
+else if (Model.SeccionActiva == "tracking")
+{
+    <div class="grid-2 mt-16">
+        <article class="card">
+            <h2>Registrar Evento en Bitácora de Tracking</h2>
+            <form asp-action="RegistrarEventoTracking" method="post" class="form-stack">
+                @Html.AntiForgeryToken()
+                <label>
+                    Guía de Rastreo
+                    <select name="idGuiaRastreo">
+                        @foreach (var g in Model.GuiasSelect)
+                        {
+                            <option value="@g.Id">@g.Texto</option>
+                        }
+                    </select>
+                </label>
+                <div class="grid-2-tight">
+                    <label>
+                        Estatus paquetería
+                        <select name="codigoEstatusPaqueteria">
+                            <option value="EN_TRANSITO">EN_TRANSITO</option>
+                            <option value="EN_CENTRO_DISTRIBUCION">EN_CENTRO_DISTRIBUCION</option>
+                            <option value="EN_RUTA_ENTREGA">EN_RUTA_ENTREGA</option>
+                            <option value="ENTREGADO">ENTREGADO</option>
+                        </select>
+                    </label>
+                    <label>Ciudad <input type="text" name="ubicacionCiudadEvento" required placeholder="Monterrey, NL" /></label>
+                </div>
+                <label>Descripción del evento <input type="text" name="descripcionEvento" required placeholder="Llegada a centro de distribución regional" /></label>
+                <button type="submit" class="btn btn-primary">Registrar Evento</button>
+            </form>
+        </article>
+
+        <article class="card">
+            <h2>Bitácora de Eventos de Rastreo</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Guía</th><th>Despacho</th><th>Estatus</th><th>Ciudad</th><th>Descripción</th><th>Fecha</th></tr></thead>
+                    <tbody>
+                        @foreach (var e in Model.EventosTracking)
+                        {
+                            <tr>
+                                <td><code>@e.NumeroGuiaTracking</code></td>
+                                <td>@e.FolioDespacho</td>
+                                <td><span class="tag @(e.CodigoEstatusPaqueteria == "ENTREGADO" ? "tag-ok" : "tag-cold")">@e.CodigoEstatusPaqueteria</span></td>
+                                <td>@e.UbicacionCiudadEvento</td>
+                                <td>@e.DescripcionEvento</td>
+                                <td>@e.FechaHoraEvento.ToString("yyyy-MM-dd HH:mm")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <partial name="_Paginacion" model="Model.Paginacion" />
+        </article>
+    </div>
+}
+else if (Model.SeccionActiva == "incidencias")
+{
+    <div class="grid-2 mt-16">
+        @if (puedeEditarLogistica)
+        {
+            <div class="form-stack">
+                <article class="card">
+                    <h3>1. Registrar Incidencia Logística</h3>
+                    <form asp-action="RegistrarIncidencia" method="post" class="form-stack">
+                        @Html.AntiForgeryToken()
+                        <label>
+                            Despacho
+                            <select name="idDespacho">
+                                @foreach (var d in Model.DespachosSelect)
+                                {
+                                    <option value="@d.Id">@d.Texto</option>
+                                }
+                            </select>
+                        </label>
+                        <div class="grid-2-tight">
+                            <label>
+                                Tipo incidencia
+                                <select name="tipoIncidencia">
+                                    <option value="DANO_EMPAQUE">DANO_EMPAQUE</option>
+                                    <option value="RETRASO_CADENA_FRIA">RETRASO_CADENA_FRIA</option>
+                                    <option value="DOMICILIO_ERRONEO">DOMICILIO_ERRONEO</option>
+                                    <option value="EXTRAVIO">EXTRAVIO</option>
+                                </select>
+                            </label>
+                            <label>Indemnización ($) <input type="number" step="0.01" min="0" name="indemnizacionReclamada" value="0" /></label>
+                        </div>
+                        <label>Descripción de hechos <textarea name="descripcionHechos" rows="2" required placeholder="Caja con golpe en esquina sin daño al frasco..."></textarea></label>
+                        <button type="submit" class="btn btn-danger">Registrar Incidencia</button>
+                    </form>
+                </article>
+
+                <article class="card">
+                    <h3>2. Registrar Intento de Entrega Fallido</h3>
+                    <form asp-action="RegistrarIntentoFallido" method="post" class="form-stack">
+                        @Html.AntiForgeryToken()
+                        <label>
+                            Despacho
+                            <select name="idDespacho">
+                                @foreach (var d in Model.DespachosSelect)
+                                {
+                                    <option value="@d.Id">@d.Texto</option>
+                                }
+                            </select>
+                        </label>
+                        <div class="grid-2-tight">
+                            <label>Número de visita <input type="number" min="1" name="numeroVisita" value="1" required /></label>
+                            <label>Motivo <input type="text" name="motivoNoEntrega" required placeholder="Domicilio cerrado / sin respuesta" /></label>
+                        </div>
+                        <button type="submit" class="btn btn-secondary">Registrar Intento Fallido</button>
+                    </form>
+                </article>
+            </div>
+        }
+
+        <article class="card">
+            <h2>Incidencias e Intentos Fallidos</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Tipo</th><th>Despacho</th><th>Detalle</th><th>Indemnización</th><th>Fecha</th></tr></thead>
+                    <tbody>
+                        @foreach (var i in Model.Incidencias)
+                        {
+                            <tr>
+                                <td><span class="tag tag-rx">@i.Categoria · @i.Titulo</span></td>
+                                <td><code>@i.FolioDespacho</code></td>
+                                <td>@i.Detalle</td>
+                                <td>@(i.Indemnizacion.HasValue ? $"${i.Indemnizacion:N2}" : "—")</td>
+                                <td>@i.Fecha.ToString("yyyy-MM-dd HH:mm")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <partial name="_Paginacion" model="Model.Paginacion" />
+        </article>
+    </div>
+}
+else if (Model.SeccionActiva == "tarifas")
+{
+    <div class="grid-2 mt-16">
+        @if (puedeEditarLogistica)
+        {
+            <div class="form-stack">
+                <article class="card">
+                    <h3>1. Nuevo Tipo de Servicio de Envío</h3>
+                    <form asp-action="CrearServicioEnvio" method="post" class="form-stack">
+                        @Html.AntiForgeryToken()
+                        <div class="grid-3">
+                            <label>Código <input type="text" name="codigoServicio" required maxlength="20" placeholder="EXP_24H" /></label>
+                            <label>Nombre <input type="text" name="nombreServicio" required maxlength="60" placeholder="Express 24 Horas" /></label>
+                            <label>Horas <input type="number" min="12" name="tiempoGarantizadoHoras" value="24" /></label>
+                        </div>
+                        <button type="submit" class="btn btn-outline btn-sm">Guardar Servicio</button>
+                    </form>
+                </article>
+
+                <article class="card">
+                    <h3>2. Tarifa por Zona Postal</h3>
+                    <form asp-action="CrearTarifaPostal" method="post" class="form-stack">
+                        @Html.AntiForgeryToken()
+                        <div class="grid-2-tight">
+                            <label>
+                                Transportista
+                                <select name="idTransportista">
+                                    @foreach (var t in Model.TransportistasSelect)
+                                    {
+                                        <option value="@t.Id">@t.Texto</option>
+                                    }
+                                </select>
+                            </label>
+                            <label>
+                                Servicio
+                                <select name="idServicioEnvio">
+                                    @foreach (var s in Model.ServiciosSelect)
+                                    {
+                                        <option value="@s.Id">@s.Texto</option>
+                                    }
+                                </select>
+                            </label>
+                        </div>
+                        <div class="grid-3">
+                            <label>CP Origen (3) <input type="text" name="cpOrigenPrefijo" maxlength="3" value="257" /></label>
+                            <label>CP Destino (3) <input type="text" name="cpDestinoPrefijo" maxlength="3" value="066" /></label>
+                            <label>Peso Lím. (kg) <input type="number" step="0.5" name="pesoLimiteKg" value="5" /></label>
+                        </div>
+                        <div class="grid-2-tight">
+                            <label>Costo Base ($) <input type="number" step="0.01" name="costoBaseEnvio" value="120" /></label>
+                            <label>Costo kg Adic. ($) <input type="number" step="0.01" name="costoKgAdicional" value="25" /></label>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-sm">Guardar Tarifa</button>
+                    </form>
+                </article>
+
+                <article class="card">
+                    <h3>3. Punto de Recolección Pickup / Locker</h3>
+                    <form asp-action="CrearPuntoPickup" method="post" class="form-stack">
+                        @Html.AntiForgeryToken()
+                        <div class="grid-2-tight">
+                            <label>
+                                Transportista
+                                <select name="idTransportista">
+                                    @foreach (var t in Model.TransportistasSelect)
+                                    {
+                                        <option value="@t.Id">@t.Texto</option>
+                                    }
+                                </select>
+                            </label>
+                            <label>
+                                Almacén origen
+                                <select name="idAlmacenOrigen">
+                                    @foreach (var a in Model.AlmacenesSelect)
+                                    {
+                                        <option value="@a.Id">@a.Texto</option>
+                                    }
+                                </select>
+                            </label>
+                        </div>
+                        <div class="grid-2-tight">
+                            <label>Código Locker <input type="text" name="codigoLocker" required placeholder="LCK-MVA-01" /></label>
+                            <label>Establecimiento <input type="text" name="nombreEstablecimiento" required placeholder="Plaza Paseo Monclova" /></label>
+                        </div>
+                        <div class="grid-2-tight">
+                            <label>Dirección <input type="text" name="direccionCompleta" value="Blvd. Harold R. Pape 1200" /></label>
+                            <label>Horario <input type="text" name="horarioAtencion" value="Lun-Dom 9:00-21:00" /></label>
+                        </div>
+                        <button type="submit" class="btn btn-secondary btn-sm">Registrar Punto Pickup</button>
+                    </form>
+                </article>
+            </div>
+        }
+
+        <div class="form-stack">
+            <article class="card">
+                <h2>Tarifas por Zona Postal</h2>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Paquetería</th><th>Servicio</th><th>Origen → Destino</th><th>Límite</th><th>Base / Adic.</th></tr></thead>
+                        <tbody>
+                            @foreach (var t in Model.Tarifas)
+                            {
+                                <tr>
+                                    <td>@t.Transportista</td>
+                                    <td>@t.Servicio</td>
+                                    <td><code>@t.CpOrigenPrefijo*</code> → <code>@t.CpDestinoPrefijo*</code></td>
+                                    <td>@t.PesoLimiteKg.ToString("N1") kg</td>
+                                    <td>$@t.CostoBaseEnvio.ToString("N2") / +$@t.CostoKgAdicional.ToString("N2")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <partial name="_Paginacion" model="Model.Paginacion" />
+            </article>
+
+            <article class="card">
+                <h3>Puntos de Recolección Pickup</h3>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Locker</th><th>Establecimiento</th><th>Paquetería</th><th>Horario</th></tr></thead>
+                        <tbody>
+                            @foreach (var p in Model.PuntosPickup)
+                            {
+                                <tr>
+                                    <td><code>@p.CodigoLocker</code></td>
+                                    <td><strong>@p.NombreEstablecimiento</strong><br /><span class="muted">@p.DireccionCompleta</span></td>
+                                    <td>@p.Transportista</td>
+                                    <td>@p.HorarioAtencion</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </article>
+        </div>
+    </div>
+}

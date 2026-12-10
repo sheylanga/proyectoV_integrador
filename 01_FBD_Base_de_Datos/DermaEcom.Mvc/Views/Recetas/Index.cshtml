@@ -1,0 +1,82 @@
+@model DermaEcom.Mvc.Models.ViewModels.RecetasIndexVm
+@{
+    ViewData["Title"] = "Recetas Digitales HTML (Rx)";
+    bool puedePrescribir = User.IsInRole("ADMIN") || User.IsInRole("DERMOCONSULTOR");
+}
+
+<article class="card">
+    <div class="card-header-row">
+        <div>
+            <h2>Recetas Digitales HTML y Prescripciones Dermatológicas</h2>
+            <p class="muted" style="margin:4px 0 0;">Órdenes que incluyen medicamentos o dermo-cosméticos con <code>requiere_prescripcion_medica = true</code> y su estado de surtido.</p>
+        </div>
+        <span class="tag tag-rx">@Model.Paginacion.TotalRegistros receta(s)</span>
+    </div>
+
+    @if (Model.Recetas.Count == 0)
+    {
+        <p class="muted mt-12">No se encontraron pedidos con productos sujetos a prescripción médica.</p>
+    }
+    else
+    {
+        <div class="form-stack mt-16">
+            @foreach (var r in Model.Recetas)
+            {
+                <article class="profile-stat">
+                    <div class="card-header-row">
+                        <div>
+                            <strong>Receta #@r.FolioOrden</strong> · Paciente: <strong>@r.PacienteNombre</strong>
+                            <span class="tag tag-cold">@r.TipoPiel</span>
+                            <span class="tag">@r.EstadoOrden</span>
+                            <span class="tag @(r.EstadoSurtido.Contains("PARCIAL") ? "tag-rx" : "tag-ok")">@r.EstadoSurtido</span>
+                        </div>
+                        <a asp-action="Imprimir" asp-route-idOrden="@r.IdOrden" target="_blank" class="btn btn-primary btn-sm">
+                            Abrir / Imprimir Receta HTML
+                        </a>
+                    </div>
+
+                    <p class="muted" style="margin:6px 0;">Fecha de emisión: @r.FechaOrden.ToString("yyyy-MM-dd HH:mm")</p>
+
+                    <div class="table-wrap mt-12">
+                        <table>
+                            <thead>
+                                <tr><th>SKU</th><th>Producto Rx</th><th>Presentación</th><th>Cant.</th><th>Principios Activos</th><th>Modo de Empleo</th></tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var p in r.ProductosRx)
+                                {
+                                    <tr>
+                                        <td><code>@p.SkuCodigo</code></td>
+                                        <td><strong>@p.NombreComercial</strong></td>
+                                        <td>@p.Presentacion</td>
+                                        <td>@p.Cantidad</td>
+                                        <td>@p.PrincipiosActivos</td>
+                                        <td class="muted">@p.ModoEmpleo</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(r.IndicacionesMedicas))
+                    {
+                        <div class="alert alert-ok mt-12" style="margin-bottom:0;">
+                            <strong>Indicación del Dermoconsultor:</strong> @r.IndicacionesMedicas
+                        </div>
+                    }
+
+                    @if (puedePrescribir)
+                    {
+                        <form asp-action="GuardarIndicacionMedica" method="post" class="mt-12" style="display:flex;gap:8px;align-items:center;">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="idOrden" value="@r.IdOrden" />
+                            <input type="text" name="indicacionesMedicas" maxlength="280" placeholder="Ej. Aplicar capa fina cada 12 horas durante 4 semanas..." value="@(r.IndicacionesMedicas?.Replace("RX MÉDICA: ", ""))" required style="flex:1;" />
+                            <button type="submit" class="btn btn-secondary btn-sm">Guardar Indicación Médica</button>
+                        </form>
+                    }
+                </article>
+            }
+        </div>
+        <partial name="_Paginacion" model="Model.Paginacion" />
+    }
+</article>

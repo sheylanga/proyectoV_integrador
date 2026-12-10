@@ -1,0 +1,114 @@
+@using System.Globalization
+@model DermaEcom.Mvc.Models.ViewModels.ConsultaAvanzadaResultVm
+@{
+    string[] palette = ["#0d7a71", "#1d4ed8", "#059669", "#d97706", "#7c3aed", "#dc2626", "#0891b2", "#4f46e5", "#be123c", "#475569"];
+    decimal maxVal = Model.Valores.Count > 0 ? Math.Max(Model.Valores.Max(), 1m) : 1m;
+    decimal sumVal = Model.Valores.Sum();
+}
+
+<article class="chart-card">
+    <div class="card-header-row">
+        <div>
+            <h3 style="margin-bottom:2px;">Q@(Model.Numero): @Model.Titulo</h3>
+            <span class="muted">@Model.Modulos · @Model.Filas.Count fila(s) · @Model.ElapsedMs ms</span>
+        </div>
+        <span class="tag tag-ok">@Model.UnidadMetrica</span>
+    </div>
+
+    <div class="algebra-badge">@Model.ExpresionAlgebraica</div>
+
+    @if (Model.Labels.Count == 0 || Model.Valores.Count == 0)
+    {
+        <p class="muted">Sin datos suficientes para graficar.</p>
+    }
+    else if (Model.TipoGrafica == "doughnut" && sumVal > 0m)
+    {
+        double radius = 54;
+        double circumference = 2 * Math.PI * radius;
+        double offset = 0;
+
+        <div class="donut-wrap">
+            <svg width="150" height="150" viewBox="0 0 150 150" aria-label="@Model.Titulo">
+                <circle cx="75" cy="75" r="@radius" fill="none" stroke="#e2e8f0" stroke-width="24" />
+                @for (int i = 0; i < Model.Labels.Count; i++)
+                {
+                    double pct = (double)(Model.Valores[i] / sumVal);
+                    double dash = pct * circumference;
+                    string dashStr = dash.ToString("0.###", CultureInfo.InvariantCulture);
+                    string gapStr = (circumference - dash).ToString("0.###", CultureInfo.InvariantCulture);
+                    string offStr = (-offset).ToString("0.###", CultureInfo.InvariantCulture);
+                    string color = palette[i % palette.Length];
+                    offset += dash;
+                    <circle cx="75" cy="75" r="@radius"
+                            fill="none"
+                            stroke="@color"
+                            stroke-width="24"
+                            stroke-dasharray="@dashStr @gapStr"
+                            stroke-dashoffset="@offStr"
+                            transform="rotate(-90 75 75)" />
+                }
+                <text x="75" y="79" text-anchor="middle" font-size="13" font-weight="700" fill="#182430">
+                    @(Model.UnidadMetrica == "MXN" ? "$" + sumVal.ToString("N0") : sumVal.ToString("N0"))
+                </text>
+            </svg>
+
+            <div class="donut-legend">
+                @for (int i = 0; i < Model.Labels.Count; i++)
+                {
+                    double pct = sumVal > 0 ? (double)(Model.Valores[i] * 100m / sumVal) : 0;
+                    string color = palette[i % palette.Length];
+                    <div class="legend-item">
+                        <span><span class="legend-dot" style="background:@color;"></span>@Model.Labels[i]</span>
+                        <strong>@(Model.UnidadMetrica == "MXN" ? "$" + Model.Valores[i].ToString("N2") : Model.Valores[i].ToString("N0")) (@pct.ToString("0.0")%)</strong>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="bar-chart">
+            @for (int i = 0; i < Model.Labels.Count; i++)
+            {
+                decimal val = Model.Valores[i];
+                decimal widthPct = maxVal > 0 ? Math.Round((val / maxVal) * 100m, 1) : 0m;
+                string wStr = widthPct.ToString("0.#", CultureInfo.InvariantCulture) + "%";
+                string color = palette[i % palette.Length];
+                <div class="bar-row">
+                    <span class="bar-label" title="@Model.Labels[i]">@Model.Labels[i]</span>
+                    <div class="bar-track">
+                        <div class="bar-fill" style="width:@wStr;background:@color;"></div>
+                    </div>
+                    <span class="bar-val">@(Model.UnidadMetrica == "MXN" ? "$" + val.ToString("N2") : val.ToString("N0"))</span>
+                </div>
+            }
+        </div>
+    }
+
+    <details class="mt-12" open>
+        <summary class="muted" style="cursor:pointer;font-size:0.84rem;">Ver tabla de datos (@Model.Filas.Count filas)</summary>
+        <div class="table-wrap mt-12">
+            <table>
+                <thead>
+                    <tr>
+                        @foreach (var col in Model.Columnas)
+                        {
+                            <th>@col</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var fila in Model.Filas)
+                    {
+                        <tr>
+                            @foreach (var cel in fila)
+                            {
+                                <td>@cel</td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </details>
+</article>

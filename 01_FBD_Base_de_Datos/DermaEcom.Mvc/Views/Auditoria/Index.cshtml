@@ -1,0 +1,401 @@
+@model DermaEcom.Mvc.Models.ViewModels.AuditoriaIndexVm
+@{
+    ViewData["Title"] = "Auditoría y 10 Consultas LINQ";
+    var consultasTitulos = new (int N, string Label)[]
+    {
+        (1, "Q1: Clientes por Tipo de Piel"),
+        (2, "Q2: Condiciones Dermatológicas"),
+        (3, "Q3: Productos por Categoría"),
+        (4, "Q4: Órdenes por Estado"),
+        (5, "Q5: Ventas por Marca"),
+        (6, "Q6: Cobros por Método de Pago"),
+        (7, "Q7: Stock por Almacén CEDIS"),
+        (8, "Q8: Suscripciones por Plan"),
+        (9, "Q9: Devoluciones RMA por Motivo"),
+        (10, "Q10: Usuarios por Rol")
+    };
+}
+
+<article class="card">
+    <div class="card-header-row">
+        <div>
+            <h2>Motor Dual en Caliente (Hot-Swap SQL Server ↔ PostgreSQL)</h2>
+            <p class="muted" style="margin:4px 0 0;">Conmuta el <code>DbContext</code> de Entity Framework Core y LINQ en tiempo de ejecución sin reiniciar la aplicación.</p>
+        </div>
+        <span class="tag @(Model.HotSwap.MotorActivoCode == "PostgreSql" ? "tag-cold" : "tag-ok")">
+            Motor Activo: @Model.HotSwap.MotorActivoNombre
+        </span>
+    </div>
+
+    <div class="grid-2 mt-12">
+        <div class="profile-stat">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                <strong>@Model.HotSwap.SqlServer.Nombre</strong>
+                @if (Model.HotSwap.SqlServer.Ok)
+                {
+                    <span class="tag tag-ok">En línea · @Model.HotSwap.SqlServer.LatencyMs ms · @Model.HotSwap.SqlServer.TableCount tablas</span>
+                }
+                else
+                {
+                    <span class="tag tag-rx">Sin conexión</span>
+                }
+            </div>
+            <p class="muted" style="margin:6px 0 10px;">@Model.HotSwap.SqlServer.ResumenConexion</p>
+            @if (!Model.HotSwap.SqlServer.Ok && !string.IsNullOrWhiteSpace(Model.HotSwap.SqlServer.Error))
+            {
+                <p class="field-validation-error" style="margin:0 0 8px;">@Model.HotSwap.SqlServer.Error</p>
+            }
+            <form asp-action="CambiarMotor" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="motor" value="SqlServer" />
+                <button type="submit"
+                        class="btn btn-sm @(Model.HotSwap.MotorActivoCode == "SqlServer" ? "btn-outline" : "btn-primary")"
+                        @(Model.HotSwap.MotorActivoCode == "SqlServer" ? "disabled" : null)>
+                    @(Model.HotSwap.MotorActivoCode == "SqlServer" ? "Activo actualmente" : "Cambiar a SQL Server")
+                </button>
+            </form>
+        </div>
+
+        <div class="profile-stat">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                <strong>@Model.HotSwap.PostgreSql.Nombre</strong>
+                @if (Model.HotSwap.PostgreSql.Ok)
+                {
+                    <span class="tag tag-ok">En línea · @Model.HotSwap.PostgreSql.LatencyMs ms · @Model.HotSwap.PostgreSql.TableCount tablas</span>
+                }
+                else
+                {
+                    <span class="tag tag-rx">Sin conexión</span>
+                }
+            </div>
+            <p class="muted" style="margin:6px 0 10px;">@Model.HotSwap.PostgreSql.ResumenConexion</p>
+            @if (!Model.HotSwap.PostgreSql.Ok && !string.IsNullOrWhiteSpace(Model.HotSwap.PostgreSql.Error))
+            {
+                <p class="field-validation-error" style="margin:0 0 8px;">@Model.HotSwap.PostgreSql.Error</p>
+            }
+            <form asp-action="CambiarMotor" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="motor" value="PostgreSql" />
+                <button type="submit"
+                        class="btn btn-sm @(Model.HotSwap.MotorActivoCode == "PostgreSql" ? "btn-outline" : "btn-secondary")"
+                        @(Model.HotSwap.MotorActivoCode == "PostgreSql" ? "disabled" : null)>
+                    @(Model.HotSwap.MotorActivoCode == "PostgreSql" ? "Activo actualmente" : "Cambiar a PostgreSQL")
+                </button>
+            </form>
+        </div>
+    </div>
+</article>
+
+<article class="card mt-16">
+    <div class="card-header-row">
+        <h2>10 Consultas de Álgebra Relacional con LINQ y Gráficas</h2>
+        <a asp-action="Index" asp-route-tablero="true"
+           class="btn btn-sm @(Model.MostrarTablero ? "btn-secondary" : "btn-primary")">
+            Ver Tablero Completo (10 Gráficas)
+        </a>
+    </div>
+
+    <div class="query-buttons">
+        @foreach (var q in consultasTitulos)
+        {
+            <a asp-action="Index" asp-route-consulta="@q.N"
+               class="btn btn-sm @(Model.ConsultaActiva?.Numero == q.N && !Model.MostrarTablero ? "btn-primary" : "btn-outline")">
+                @q.Label
+            </a>
+        }
+    </div>
+
+    @if (Model.MostrarTablero && Model.TableroGraficas.Count > 0)
+    {
+        <div class="charts-grid">
+            @foreach (var grafica in Model.TableroGraficas)
+            {
+                <partial name="_GraficaConsulta" model="grafica" />
+            }
+        </div>
+    }
+    else if (Model.ConsultaActiva is not null)
+    {
+        <div class="mt-16">
+            <partial name="_GraficaConsulta" model="Model.ConsultaActiva" />
+        </div>
+    }
+    else
+    {
+        <p class="muted mt-12">Selecciona cualquiera de las 10 consultas algebraicas o abre el <strong>Tablero Completo</strong> para graficar los datos reales de la base de datos.</p>
+    }
+</article>
+
+<div class="grid-2 mt-16">
+    <article class="card">
+        <h2>Baja Lógica (Soft-Delete estricto)</h2>
+        <p class="muted">Establece <code>Activo = false</code> mediante Entity Framework Core y audita en <code>bitacora_cambios_datos</code>. Cero <code>DELETE</code> físico.</p>
+        <form asp-action="SoftDelete" method="post" class="form-stack">
+            @Html.AntiForgeryToken()
+            <div class="grid-2-tight">
+                <label>
+                    Tabla
+                    <select id="softDeleteTabla" name="Tabla">
+                        <option value="catalogo.productos_maestros">catalogo.productos_maestros — Productos del catálogo</option>
+                        <option value="catalogo.variantes_sku">catalogo.variantes_sku — Presentaciones / SKU</option>
+                        <option value="wms.lotes_fabricacion_sanitaria">wms.lotes_fabricacion_sanitaria — Lotes sanitarios</option>
+                        <option value="postventa.solicitudes_rma">postventa.solicitudes_rma — Solicitudes RMA</option>
+                        <option value="clientes.solicitudes_arco">clientes.solicitudes_arco — Solicitudes ARCO</option>
+                        <option value="ventas.ordenes">ventas.ordenes — Órdenes de venta</option>
+                    </select>
+                </label>
+                <label>
+                    Registro / Artículo activo
+                    <select id="softDeleteRegistro" name="RegistroId" required>
+                        @if (Model.RegistrosSoftDeleteIniciales.Count == 0)
+                        {
+                            <option value="">No hay registros activos en esta tabla</option>
+                        }
+                        else
+                        {
+                            @foreach (var reg in Model.RegistrosSoftDeleteIniciales)
+                            {
+                                <option value="@reg.Id">@reg.Texto</option>
+                            }
+                        }
+                    </select>
+                </label>
+            </div>
+            <label>Motivo formal de auditoría <input type="text" name="MotivoCambio" required placeholder="Descontinuación sanitaria / error administrativo" /></label>
+            <button type="submit" class="btn btn-danger">Ejecutar Baja Lógica</button>
+        </form>
+    </article>
+
+    <article class="card">
+        <h2>Crear Nueva Cuenta de Administrador</h2>
+        <p class="muted">Exclusivo de <code>ADMIN</code>. Crea un usuario con rol <code>ADMIN</code> y contraseña protegida con PBKDF2-SHA512.</p>
+        <form asp-action="CrearAdmin" method="post" class="form-stack">
+            @Html.AntiForgeryToken()
+            <label>Correo electrónico <input type="email" name="Email" required placeholder="nuevo.admin@dermacare.mx" /></label>
+            <div class="grid-2-tight">
+                <label>Contraseña (mín. 8 caracteres) <input type="password" name="Password" minlength="8" required placeholder="••••••••" /></label>
+                <label>Teléfono móvil (opcional) <input type="text" name="TelefonoMovil" placeholder="8661234567" /></label>
+            </div>
+            <button type="submit" class="btn btn-primary">Crear Cuenta ADMIN</button>
+        </form>
+    </article>
+
+    <article class="card">
+        <h2>Usuarios y Bloqueos (5 Intentos Fallidos)</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>ID</th><th>Correo</th><th>Rol</th><th>Fallos</th><th>Estado / Acción</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var u in Model.UsuariosEstado)
+                    {
+                        <tr>
+                            <td>@u.Id</td>
+                            <td>@u.Email</td>
+                            <td><span class="tag">@u.CodigoRol</span></td>
+                            <td>@u.IntentosFallidos</td>
+                            <td>
+                                @if (u.CuentaBloqueada)
+                                {
+                                    <form asp-action="DesbloquearUsuario" method="post" style="display:inline;">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="idUsuario" value="@u.Id" />
+                                        <button type="submit" class="btn btn-primary btn-sm">Desbloquear</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <span class="tag tag-ok">Activa</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </article>
+</div>
+
+<article class="card mt-16">
+    <h2>Bitácora Global de Seguridad (HMAC-SHA256)</h2>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr><th>ID</th><th>Evento</th><th>Severidad</th><th>Módulo</th><th>Descripción</th><th>IP</th><th>Firma HMAC</th><th>Fecha</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var b in Model.BitacoraSeguridad)
+                {
+                    <tr>
+                        <td>@b.Id</td>
+                        <td><span class="tag">@b.CodigoEvento</span></td>
+                        <td>@b.NivelSeveridad</td>
+                        <td>@b.ModuloOrigen</td>
+                        <td>@b.DescripcionEvento</td>
+                        <td>@b.DireccionIp</td>
+                        <td><code>@(b.FirmaIntegridadHash.Length > 16 ? b.FirmaIntegridadHash[..16] + "…" : b.FirmaIntegridadHash)</code></td>
+                        <td>@b.FechaEvento.ToString("yyyy-MM-dd HH:mm")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</article>
+
+<div class="grid-2 mt-16">
+    <article class="card">
+        <h3>Bitácora de Cambios y Bajas Lógicas</h3>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>ID</th><th>Tabla</th><th>Reg.</th><th>Operación</th><th>Motivo</th><th>Fecha</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in Model.BitacoraCambios)
+                    {
+                        <tr>
+                            <td>@c.Id</td>
+                            <td><code>@c.NombreTabla</code></td>
+                            <td>@c.IdRegistroAfectado</td>
+                            <td><span class="tag">@c.TipoOperacion</span></td>
+                            <td>@c.MotivoCambio</td>
+                            <td>@c.FechaCreacion.ToString("yyyy-MM-dd HH:mm")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </article>
+
+    <article class="card">
+        <h3>Historial de Intentos de Login</h3>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>ID</th><th>Correo</th><th>Resultado</th><th>Detalle</th><th>Fecha</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var i in Model.IntentosLogin)
+                    {
+                        <tr>
+                            <td>@i.Id</td>
+                            <td>@i.EmailIngresado</td>
+                            <td><span class="tag">@i.Resultado</span></td>
+                            <td>@i.MensajeDetalle</td>
+                            <td>@i.FechaCreacion.ToString("yyyy-MM-dd HH:mm")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </article>
+</div>
+
+<div class="grid-2 mt-16">
+    <article class="card">
+        <h2>Parámetros Globales del Sistema (En Caliente)</h2>
+        <p class="muted">Configuración operativa almacenada en <code>sistema.parametros_configuracion</code>.</p>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Clave</th><th>Tipo</th><th>Descripción</th><th>Valor / Editar</th></tr></thead>
+                <tbody>
+                    @foreach (var p in Model.ParametrosConfig)
+                    {
+                        <tr>
+                            <td><code>@p.ClaveParametro</code></td>
+                            <td>@p.TipoDato</td>
+                            <td class="muted">@p.Descripcion</td>
+                            <td>
+                                @if (p.EsModificableEnCaliente)
+                                {
+                                    <form asp-action="ActualizarParametro" method="post" style="display:flex;gap:6px;align-items:center;">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="idParametro" value="@p.Id" />
+                                        <input type="text" name="valorParametro" value="@p.ValorParametro" style="min-width:110px;" required />
+                                        <button type="submit" class="btn btn-primary btn-sm">Guardar</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <span>@p.ValorParametro</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </article>
+
+    <article class="card">
+        <h2>Dispositivos de Confianza Activos</h2>
+        <p class="muted">Control de navegadores y sistemas operativos registrados en <code>seguridad.dispositivos_confianza</code>.</p>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Usuario</th><th>Dispositivo</th><th>SO / Nav.</th><th>Último Acceso</th><th>Acción</th></tr></thead>
+                <tbody>
+                    @foreach (var d in Model.DispositivosConfianza)
+                    {
+                        <tr>
+                            <td>@d.EmailUsuario</td>
+                            <td><strong>@d.NombreDispositivo</strong></td>
+                            <td>@d.SistemaOperativo · @d.Navegador</td>
+                            <td>@d.UltimoAcceso.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td>
+                                <form asp-action="RevocarDispositivo" method="post" style="display:inline;">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="idDispositivo" value="@d.Id" />
+                                    <button type="submit" class="btn btn-danger btn-sm">Revocar</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </article>
+</div>
+
+<script>
+    (function () {
+        const tablaSel = document.getElementById('softDeleteTabla');
+        const regSel = document.getElementById('softDeleteRegistro');
+        if (!tablaSel || !regSel) return;
+
+        const endpoint = '@Url.Action("RegistrosTabla", "Auditoria")';
+
+        tablaSel.addEventListener('change', async function () {
+            const tabla = tablaSel.value;
+            regSel.innerHTML = '<option value="">Cargando registros activos...</option>';
+            regSel.disabled = true;
+
+            try {
+                const resp = await fetch(`${endpoint}?tabla=${encodeURIComponent(tabla)}`, {
+                    headers: { 'Accept': 'application/json' }
+                });
+                if (!resp.ok) throw new Error('HTTP ' + resp.status);
+                const items = await resp.json();
+
+                regSel.innerHTML = '';
+                if (!items || items.length === 0) {
+                    const opt = document.createElement('option');
+                    opt.value = '';
+                    opt.textContent = 'No hay registros activos en esta tabla';
+                    regSel.appendChild(opt);
+                } else {
+                    for (const item of items) {
+                        const opt = document.createElement('option');
+                        opt.value = item.id;
+                        opt.textContent = item.texto;
+                        regSel.appendChild(opt);
+                    }
+                }
+            } catch (err) {
+                regSel.innerHTML = '<option value="">Error al cargar registros de la tabla</option>';
+            } finally {
+                regSel.disabled = false;
+            }
+        });
+    })();
+</script>

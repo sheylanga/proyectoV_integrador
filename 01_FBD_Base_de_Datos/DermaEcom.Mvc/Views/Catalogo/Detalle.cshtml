@@ -1,0 +1,171 @@
+@model DermaEcom.Mvc.Models.ViewModels.ProductoDetalleVm
+@{
+    ViewData["Title"] = Model.NombreComercial;
+}
+
+<article class="card">
+    <div class="card-header-row">
+        <div>
+            <span class="tag">@Model.Marca</span>
+            <span class="tag">@Model.SkuCodigo</span>
+            <span class="tag tag-ok">@Model.TipoAplicacion</span>
+            <h2 class="mt-12">@Model.NombreComercial — @Model.NombrePresentacion</h2>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+            <span class="price">$@Model.PrecioBaseMenudeo.ToString("N2")</span>
+            <form asp-controller="Catalogo" asp-action="AgregarAlCarrito" method="post" style="display:inline;">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="idVarianteSku" value="@Model.IdVarianteSku" />
+                <button type="submit" class="btn btn-primary btn-sm">+ Agregar al Carrito</button>
+            </form>
+            <a asp-controller="Catalogo" asp-action="Index" class="btn btn-outline btn-sm">← Catálogo</a>
+        </div>
+    </div>
+
+    <div class="profile-summary-grid mt-12">
+        <div class="profile-stat">
+            <strong>Laboratorio Fabricante:</strong><br />
+            @Model.Laboratorio<br />
+            <span class="muted">Licencia: @Model.LicenciaLaboratorio · GMP: @(Model.LaboratorioGmp ? "Vigente" : "No")</span>
+        </div>
+        <div class="profile-stat">
+            <strong>Registro Sanitario COFEPRIS:</strong><br />
+            @(Model.NumeroRegistroCofepris ?? "En trámite")<br />
+            <span class="muted">@(Model.EstatusCofepris ?? "—") @(Model.VigenciaCofepris.HasValue ? $"· Vence {Model.VigenciaCofepris:yyyy-MM-dd}" : "")</span>
+        </div>
+    </div>
+
+    <p class="mt-12"><strong>Descripción clínica:</strong> @Model.DescripcionDetallada</p>
+    <p class="muted"><strong>Modo de empleo:</strong> @Model.ModoEmpleo</p>
+</article>
+
+<div class="grid-2 mt-16">
+    <article class="card">
+        <h3>Ingredientes INCI</h3>
+        @if (Model.Ingredientes.Count == 0)
+        {
+            <p class="muted">Sin ingredientes INCI vinculados aún.</p>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Nombre INCI</th><th>Común</th><th>Función</th><th>Comedogénico</th></tr></thead>
+                    <tbody>
+                        @foreach (var ing in Model.Ingredientes)
+                        {
+                            <tr>
+                                <td><strong>@ing.NombreInci</strong></td>
+                                <td>@ing.NombreComun</td>
+                                <td>@ing.FuncionPrincipal</td>
+                                <td>@ing.IndiceComedogenico @(ing.EsAlergenoFrecuente ? "· Alérgeno" : "")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </article>
+
+    <article class="card">
+        <h3>Advertencias, Tonos y Multimedia</h3>
+        @if (Model.Advertencias.Count > 0)
+        {
+            <ul>
+                @foreach (var adv in Model.Advertencias)
+                {
+                    <li><strong>@adv.TipoAdvertencia:</strong> @adv.TextoAdvertencia <span class="muted">(@adv.MedidaEnCasoIngestion)</span></li>
+                }
+            </ul>
+        }
+        else
+        {
+            <p class="muted">Sin advertencias especiales registradas.</p>
+        }
+
+        @if (Model.Tonos.Count > 0)
+        {
+            <h4 class="mt-12">Tonos disponibles</h4>
+            <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                @foreach (var t in Model.Tonos)
+                {
+                    <span class="tag" style="display:inline-flex; align-items:center; gap:6px;">
+                        <span style="width:12px;height:12px;border-radius:50%;background:@t.ColorHexadecimal;display:inline-block;border:1px solid #999;"></span>
+                        @t.NombreTono (@t.Subtono / @t.Acabado)
+                    </span>
+                }
+            </div>
+        }
+
+        @if (Model.Multimedia.Count > 0)
+        {
+            <h4 class="mt-12">Multimedia</h4>
+            <ul>
+                @foreach (var mm in Model.Multimedia)
+                {
+                    <li><span class="tag">@mm.TipoArchivo</span> <code>@mm.UrlRecurso</code> — @mm.TextoAlternativo</li>
+                }
+            </ul>
+        }
+    </article>
+</div>
+
+<div class="grid-2 mt-16">
+    <article class="card">
+        <h3>Productos Relacionados y Kits</h3>
+        @if (Model.Relacionados.Count > 0)
+        {
+            <ul>
+                @foreach (var rel in Model.Relacionados)
+                {
+                    <li>
+                        <strong>@rel.NombreProducto</strong> (@rel.TipoRelacion) — $@rel.Precio.ToString("N2")
+                        <a asp-action="Detalle" asp-route-idVarianteSku="@rel.IdVarianteDestino">Ver ficha</a>
+                    </li>
+                }
+            </ul>
+        }
+        else
+        {
+            <p class="muted">Sin productos relacionados registrados.</p>
+        }
+
+        @if (Model.Kits.Count > 0)
+        {
+            <h4 class="mt-12">Incluido en Kits</h4>
+            <ul>
+                @foreach (var k in Model.Kits)
+                {
+                    <li><strong>@k.NombreKit</strong> (<code>@k.CodigoKit</code>) — @k.DescuentoPorcentualKit.ToString("N0")% desc.</li>
+                }
+            </ul>
+        }
+    </article>
+
+    <article class="card">
+        <h3>Historial de Precios</h3>
+        @if (Model.HistorialPrecios.Count == 0)
+        {
+            <p class="muted">Sin cambios históricos de precio registrados.</p>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Anterior</th><th>Nuevo</th><th>Motivo</th><th>Fecha</th></tr></thead>
+                    <tbody>
+                        @foreach (var h in Model.HistorialPrecios)
+                        {
+                            <tr>
+                                <td>$@h.PrecioAnterior.ToString("N2")</td>
+                                <td><strong>$@h.PrecioNuevo.ToString("N2")</strong></td>
+                                <td>@h.MotivoCambio</td>
+                                <td>@h.FechaCreacion.ToString("yyyy-MM-dd")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </article>
+</div>

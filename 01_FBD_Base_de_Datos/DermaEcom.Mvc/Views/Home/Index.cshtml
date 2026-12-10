@@ -1,0 +1,29 @@
+@{
+    ViewData["Title"] = "Scaffolding Base";
+}
+
+<div class="card">
+    <h2>Base de Scaffolding Lista (EF Core + MVC + LINQ)</h2>
+    <p>Se generaron <strong>@ViewBag.TotalTablas</strong> entidades y el contexto <code>DermaEcomDbContext</code>.</p>
+    @if (ViewBag.DbConectada == true)
+    {
+        <p class="ok">Conexión activa a SQL Server · Productos activos (LINQ): @ViewBag.TotalProductos · Usuarios activos (LINQ): @ViewBag.TotalUsuarios</p>
+    }
+    else
+    {
+        <p class="err">Sin conexión activa a SQL Server aún: @ViewBag.DbError</p>
+    }
+</div>
+
+<div class="card">
+    <h3>Esquemas y Tablas Mapeadas</h3>
+    <div class="grid">
+        @foreach (var item in ViewBag.Esquemas)
+        {
+            <div class="stat">
+                <strong>@item.Schema</strong><br />
+                <span>@item.Cantidad tablas</span>
+            </div>
+        }
+    </div>
+</div>

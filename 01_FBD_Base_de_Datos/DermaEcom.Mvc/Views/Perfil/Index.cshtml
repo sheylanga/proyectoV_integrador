@@ -1,0 +1,327 @@
+@model DermaEcom.Mvc.Models.ViewModels.PerfilIndexVm
+@{
+    ViewData["Title"] = "Perfil Cutáneo y ARCO";
+}
+
+<article class="card mb-16">
+    <h2>Tu Perfil Cutáneo Registrado</h2>
+    @if (Model.PerfilActual is not null)
+    {
+        var p = Model.PerfilActual;
+        <div class="profile-summary-grid">
+            <div class="profile-stat">
+                <strong>Tipo de Piel</strong><br />
+                @p.NombreTipoPiel<br />
+                <span class="muted">@p.DescripcionClinica</span>
+            </div>
+            <div class="profile-stat">
+                <strong>Sensibilidad y Oleosidad</strong><br />
+                Solar: <span class="tag">@p.SensibilidadSolar</span><br />
+                Oleosidad: <span class="tag">@p.NivelOleosidad</span>
+            </div>
+            <div class="profile-stat">
+                <strong>Características Cutáneas</strong><br />
+                @if (p.PorosDilatados) { <span class="tag tag-ok">Poros dilatados</span> }
+                @if (p.PropensionAcne) { <span class="tag tag-ok">Propensión a acné</span> }
+                @if (p.ManchasHiperpigmentacion) { <span class="tag tag-ok">Hiperpigmentación</span> }
+                @if (p.LineasExpresion) { <span class="tag tag-ok">Líneas de expresión</span> }
+                @if (!p.PorosDilatados && !p.PropensionAcne && !p.ManchasHiperpigmentacion && !p.LineasExpresion)
+                {
+                    <span class="muted">Sin marcas particulares</span>
+                }
+            </div>
+            <div class="profile-stat">
+                <strong>Condiciones y Privacidad</strong><br />
+                @(p.Condiciones.Count > 0 ? string.Join(", ", p.Condiciones) : "Sin condiciones clínicas adicionales")<br />
+                <span class="tag tag-ok">Consentimiento LFPDPPP Activo</span>
+            </div>
+        </div>
+    }
+    else
+    {
+        <p class="muted">Aún no has guardado tu perfil cutáneo. Llena el formulario de abajo para activar tus recomendaciones en el catálogo.</p>
+    }
+</article>
+
+<div class="grid-2">
+    <article class="card">
+        <h2>Expediente Cutáneo (LFPDPPP Art. 9)</h2>
+        <p class="muted">Requiere consentimiento expreso para datos sensibles de salud.</p>
+
+        <form asp-action="GuardarPerfil" method="post" class="form-stack">
+            @Html.AntiForgeryToken()
+
+            <label>
+                Tipo de piel
+                <select name="IdTipoPiel" required>
+                    @foreach (var t in Model.TiposPiel)
+                    {
+                        <option value="@t.Id" selected="@(Model.FormPerfil.IdTipoPiel == t.Id ? "selected" : null)">@t.Texto</option>
+                    }
+                </select>
+            </label>
+
+            <div class="grid-2-tight">
+                <label>
+                    Sensibilidad solar
+                    <select name="SensibilidadSolar">
+                        @foreach (var op in new[] { "MUY_BAJA", "MODERADA", "ALTA", "EXTREMA" })
+                        {
+                            <option value="@op" selected="@(Model.FormPerfil.SensibilidadSolar == op ? "selected" : null)">@op</option>
+                        }
+                    </select>
+                </label>
+
+                <label>
+                    Nivel de oleosidad
+                    <select name="NivelOleosidad">
+                        @foreach (var op in new[] { "SECA", "EQUILIBRADA", "ZONA_T", "GRASA_TOTAL" })
+                        {
+                            <option value="@op" selected="@(Model.FormPerfil.NivelOleosidad == op ? "selected" : null)">@op</option>
+                        }
+                    </select>
+                </label>
+            </div>
+
+            <div class="checkbox-grid">
+                <label class="checkbox-row">
+                    <input type="checkbox" name="PorosDilatados" value="true" @(Model.FormPerfil.PorosDilatados ? "checked" : null) />
+                    Poros dilatados
+                </label>
+                <label class="checkbox-row">
+                    <input type="checkbox" name="PropensionAcne" value="true" @(Model.FormPerfil.PropensionAcne ? "checked" : null) />
+                    Propensión a acné
+                </label>
+                <label class="checkbox-row">
+                    <input type="checkbox" name="ManchasHiperpigmentacion" value="true" @(Model.FormPerfil.ManchasHiperpigmentacion ? "checked" : null) />
+                    Hiperpigmentación
+                </label>
+                <label class="checkbox-row">
+                    <input type="checkbox" name="LineasExpresion" value="true" @(Model.FormPerfil.LineasExpresion ? "checked" : null) />
+                    Líneas de expresión
+                </label>
+            </div>
+
+            <label class="checkbox-row consent-box">
+                <input type="checkbox" name="AceptaDatosSaludLfpdp" value="true" @(Model.FormPerfil.AceptaDatosSaludLfpdp ? "checked" : null) required />
+                <span>Autorizo expresamente el tratamiento de mis datos dermatológicos sensibles conforme al Aviso de Privacidad (LFPDPPP).</span>
+            </label>
+
+            <button type="submit" class="btn btn-primary">Guardar Perfil Cutáneo</button>
+        </form>
+    </article>
+
+    <article class="card">
+        <h2>Solicitudes de Derechos ARCO</h2>
+        <p class="muted">Acceso, Rectificación, Cancelación u Oposición sobre tus datos personales.</p>
+
+        <form asp-action="CrearArco" method="post" class="form-stack">
+            @Html.AntiForgeryToken()
+
+            <label>
+                Tipo de derecho
+                <select name="TipoDerecho">
+                    <option value="ACCESO">ACCESO</option>
+                    <option value="RECTIFICACION">RECTIFICACION</option>
+                    <option value="CANCELACION">CANCELACION</option>
+                    <option value="OPOSICION">OPOSICION</option>
+                </select>
+            </label>
+
+            <label>
+                Motivo o detalle de la solicitud
+                <textarea name="MotivoSolicitud" rows="3" required placeholder="Describe qué datos deseas consultar, rectificar o cancelar..."></textarea>
+            </label>
+
+            <button type="submit" class="btn btn-secondary">Registrar Solicitud ARCO</button>
+        </form>
+
+        <div class="mt-16">
+            <h3>Historial ARCO</h3>
+            @if (Model.SolicitudesArco.Count == 0)
+            {
+                <p class="muted">No tienes solicitudes ARCO registradas.</p>
+            }
+            else
+            {
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr><th>Folio</th><th>Derecho</th><th>Estado</th><th>Límite</th><th>Motivo</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var a in Model.SolicitudesArco)
+                            {
+                                <tr>
+                                    <td><code>@a.FolioSolicitud</code></td>
+                                    <td><span class="tag">@a.TipoDerecho</span></td>
+                                    <td>@a.EstadoTramite</td>
+                                    <td>@a.FechaLimiteRespuesta.ToString("yyyy-MM-dd")</td>
+                                    <td>@a.MotivoSolicitud</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </article>
+</div>
+
+<div class="grid-2 mt-16">
+    <article class="card">
+        <h2>Agregar Dirección de Envío</h2>
+        <p class="muted">Asigna direcciones de entrega a tu cuenta (<code>clientes.direcciones</code>).</p>
+
+        <form asp-action="AgregarDireccion" method="post" class="form-stack">
+            @Html.AntiForgeryToken()
+
+            <div class="grid-2-tight">
+                <label>Alias <input type="text" name="AliasDireccion" value="Casa" required placeholder="Casa / Oficina" /></label>
+                <label>Código Postal <input type="text" name="CodigoPostal" required maxlength="10" placeholder="25700" /></label>
+            </div>
+
+            <div class="grid-2-tight">
+                <label>Calle <input type="text" name="Calle" required placeholder="Av. Madero" /></label>
+                <label>Núm. Exterior <input type="text" name="NumeroExterior" required placeholder="410" /></label>
+            </div>
+
+            <div class="grid-2-tight">
+                <label>Núm. Interior <input type="text" name="NumeroInterior" placeholder="Depto 2B (opcional)" /></label>
+                <label>Colonia <input type="text" name="Colonia" required placeholder="Zona Centro" /></label>
+            </div>
+
+            <div class="grid-2-tight">
+                <label>Municipio / Alcaldía <input type="text" name="MunicipioAlcaldia" required placeholder="Monclova" /></label>
+                <label>Estado <input type="text" name="Estado" required placeholder="Coahuila" /></label>
+            </div>
+
+            <label>Referencias <input type="text" name="Referencias" placeholder="Entre calles, portón blanco..." /></label>
+
+            <label class="checkbox-row">
+                <input type="checkbox" name="EsPredeterminadaEnvio" value="true" checked />
+                <span>Usar como dirección de envío predeterminada</span>
+            </label>
+
+            <button type="submit" class="btn btn-primary">Guardar Dirección</button>
+        </form>
+    </article>
+
+    <article class="card">
+        <h2>Mis Direcciones de Envío (@Model.Direcciones.Count)</h2>
+        @if (Model.Direcciones.Count == 0)
+        {
+            <p class="muted">Aún no tienes direcciones guardadas.</p>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr><th>Alias</th><th>Dirección</th><th>CP</th><th>Acciones</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var d in Model.Direcciones)
+                        {
+                            <tr>
+                                <td>
+                                    <strong>@d.AliasDireccion</strong>
+                                    @if (d.EsPredeterminadaEnvio)
+                                    {
+                                        <br /><span class="tag tag-ok">Predeterminada</span>
+                                    }
+                                </td>
+                                <td>
+                                    @d.Calle @d.NumeroExterior @(string.IsNullOrWhiteSpace(d.NumeroInterior) ? "" : "Int. " + d.NumeroInterior),
+                                    Col. @d.Colonia, @d.MunicipioAlcaldia, @d.Estado
+                                </td>
+                                <td>@d.CodigoPostal</td>
+                                <td>
+                                    @if (!d.EsPredeterminadaEnvio)
+                                    {
+                                        <form asp-action="MarcarDireccionPredeterminada" method="post" style="display:inline;">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="idDireccion" value="@d.Id" />
+                                            <button type="submit" class="btn btn-outline btn-sm">Predeterminar</button>
+                                        </form>
+                                    }
+                                    <form asp-action="EliminarDireccion" method="post" style="display:inline;">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="idDireccion" value="@d.Id" />
+                                        <button type="submit" class="btn btn-danger btn-sm">Desactivar</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </article>
+</div>
+
+<div class="grid-2 mt-16">
+    <article class="card">
+        <h2>Diagnóstico Cutáneo Guiado</h2>
+        @if (Model.IdCuestionarioActivo.HasValue && Model.PreguntasCuestionario.Count > 0)
+        {
+            <p class="muted">@Model.TituloCuestionario</p>
+            <form asp-action="ResponderCuestionario" method="post" class="form-stack">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="idCuestionario" value="@Model.IdCuestionarioActivo.Value" />
+                @foreach (var q in Model.PreguntasCuestionario)
+                {
+                    <div class="profile-stat">
+                        <strong>@q.NumeroOrden. @q.EnunciadoPregunta</strong>
+                        <select name="respuestas[@q.Id]" class="mt-12">
+                            @foreach (var op in q.Opciones)
+                            {
+                                <option value="@op.Id">@op.TextoOpcion</option>
+                            }
+                        </select>
+                    </div>
+                }
+                <label>Observaciones adicionales (opcional) <input type="text" name="observaciones" placeholder="Sensibilidad o tratamiento actual..." /></label>
+                <button type="submit" class="btn btn-primary">Calcular Diagnóstico</button>
+            </form>
+        }
+        else
+        {
+            <p class="muted">No hay cuestionario clínico activo configurado.</p>
+        }
+
+        @if (Model.Evaluaciones.Count > 0)
+        {
+            <h3 class="mt-16">Historial de Evaluaciones</h3>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Fecha</th><th>Puntaje</th><th>Diagnóstico Sugerido</th></tr></thead>
+                    <tbody>
+                        @foreach (var ev in Model.Evaluaciones)
+                        {
+                            <tr>
+                                <td>@ev.FechaRealizacion.ToString("yyyy-MM-dd")</td>
+                                <td><strong>@ev.PuntajeTotal pts</strong></td>
+                                <td>@ev.DiagnosticoSugerido</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </article>
+
+    <article class="card">
+        <h2>Preferencias de Comunicación</h2>
+        <p class="muted">Elige los canales por los que deseas recibir avisos de envío, ofertas y recordatorios de rutina.</p>
+        <form asp-action="GuardarPreferencias" method="post" class="form-stack">
+            @Html.AntiForgeryToken()
+            <label class="checkbox-row"><input type="checkbox" name="CanalEmail" value="true" checked="@Model.Preferencias.CanalEmail" /> <span>Correo electrónico (Email)</span></label>
+            <label class="checkbox-row"><input type="checkbox" name="CanalSms" value="true" checked="@Model.Preferencias.CanalSms" /> <span>Mensajes SMS</span></label>
+            <label class="checkbox-row"><input type="checkbox" name="CanalWhatsapp" value="true" checked="@Model.Preferencias.CanalWhatsapp" /> <span>WhatsApp</span></label>
+            <label class="checkbox-row"><input type="checkbox" name="NotificacionesOfertas" value="true" checked="@Model.Preferencias.NotificacionesOfertas" /> <span>Notificaciones de promociones y ventas flash</span></label>
+            <label class="checkbox-row"><input type="checkbox" name="AlertasReabastecimientoRutina" value="true" checked="@Model.Preferencias.AlertasReabastecimientoRutina" /> <span>Alertas de reabastecimiento de rutina</span></label>
+            <button type="submit" class="btn btn-secondary">Guardar Preferencias</button>
+        </form>
+    </article>
+</div>

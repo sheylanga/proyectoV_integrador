@@ -1,0 +1,122 @@
+@model DermaEcom.Mvc.Models.ViewModels.MisRutinasVm
+@{
+    ViewData["Title"] = "Mis Rutinas de Belleza";
+}
+
+<div class="grid-2">
+    <article class="card">
+        <h2>Crear Nueva Rutina de Belleza</h2>
+        <form asp-action="CrearRutina" method="post" class="form-stack">
+            @Html.AntiForgeryToken()
+            <div class="grid-2-tight">
+                <label>Nombre rutina <input type="text" name="nombreRutina" required placeholder="Mi Rutina Antimanchas AM" /></label>
+                <label>
+                    Momento del día
+                    <select name="momentoDia">
+                        <option value="DIA">DÍA (AM)</option>
+                        <option value="NOCHE">NOCHE (PM)</option>
+                        <option value="MIXTA">MIXTA</option>
+                    </select>
+                </label>
+            </div>
+            <div class="grid-2-tight">
+                <label>Fase inicial (Paso 1) <input type="text" name="nombreFaseInicial" value="Limpieza Suave" /></label>
+                <label>
+                    Producto del paso 1
+                    <select name="idVarianteSkuInicial">
+                        @foreach (var v in Model.VariantesSelect)
+                        {
+                            <option value="@v.Id">@v.Texto</option>
+                        }
+                    </select>
+                </label>
+            </div>
+            <label>Instrucciones <input type="text" name="instruccionesIniciales" value="Aplicar con movimientos circulares 60 segundos." /></label>
+            <label class="checkbox-row"><input type="checkbox" name="esPublica" value="true" checked /> <span>Compartir rutina con la comunidad</span></label>
+            <button type="submit" class="btn btn-primary">Guardar Rutina</button>
+        </form>
+
+        @if (Model.MisPasosSelect.Count > 0)
+        {
+            <hr style="border:none;border-top:1px solid var(--border);margin:16px 0;" />
+            <h3>Agregar Producto a Paso Existente</h3>
+            <form asp-action="AgregarProductoAPaso" method="post" class="form-stack">
+                @Html.AntiForgeryToken()
+                <label>
+                    Paso de tu rutina
+                    <select name="idRutinaPaso">
+                        @foreach (var p in Model.MisPasosSelect)
+                        {
+                            <option value="@p.Id">@p.Texto</option>
+                        }
+                    </select>
+                </label>
+                <label>
+                    Producto
+                    <select name="idVarianteSku">
+                        @foreach (var v in Model.VariantesSelect)
+                        {
+                            <option value="@v.Id">@v.Texto</option>
+                        }
+                    </select>
+                </label>
+                <button type="submit" class="btn btn-outline btn-sm">Vincular Producto</button>
+            </form>
+        }
+    </article>
+
+    <article class="card">
+        <h2>Mis Rutinas</h2>
+        @if (Model.MisRutinas.Count == 0)
+        {
+            <p class="muted">Aún no creas una rutina personalizada.</p>
+        }
+        else
+        {
+            @foreach (var r in Model.MisRutinas)
+            {
+                <div class="profile-stat mt-12">
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <strong>@r.NombreRutina</strong>
+                        <span class="tag tag-cold">@r.MomentoDia</span>
+                    </div>
+                    @foreach (var p in r.Pasos)
+                    {
+                        <div style="margin-top:6px;font-size:0.84rem;">
+                            <strong>Paso @p.NumeroPaso: @p.NombreFase</strong> (@p.TiempoEsperaSegundos s) — <span class="muted">@p.InstruccionesAplicacion</span><br />
+                            @if (p.ProductosPaso.Count > 0)
+                            {
+                                <span>Productos: <strong>@string.Join(", ", p.ProductosPaso)</strong></span>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        }
+    </article>
+</div>
+
+<article class="card mt-16">
+    <h2>Rutinas Públicas de la Comunidad</h2>
+    @if (Model.RutinasComunidad.Count == 0)
+    {
+        <p class="muted">Aún no hay rutinas públicas compartidas por otros clientes.</p>
+    }
+    else
+    {
+        <div class="grid-2">
+            @foreach (var r in Model.RutinasComunidad)
+            {
+                <div class="profile-stat">
+                    <strong>@r.NombreRutina</strong> <span class="tag">@r.MomentoDia</span> — <span class="muted">por @r.Cliente</span>
+                    @foreach (var p in r.Pasos)
+                    {
+                        <div style="margin-top:6px;font-size:0.83rem;">
+                            <strong>Paso @p.NumeroPaso (@p.NombreFase):</strong> @string.Join(", ", p.ProductosPaso)
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    }
+</article>

@@ -1,0 +1,89 @@
+@model DermaEcom.Mvc.Models.ViewModels.PaginacionVm
+@{
+    int totalPaginas = Model.TotalPaginas;
+    int actual = Model.PaginaActual;
+    int inicioVentana = Math.Max(1, actual - 2);
+    int finVentana = Math.Min(totalPaginas, actual + 2);
+
+    string BuildUrl(int p, int? sizeOverride = null)
+    {
+        var rv = new RouteValueDictionary(Model.ExtraRouteValues);
+        rv[Model.ParamPagina] = p;
+        rv[Model.ParamTamanio] = sizeOverride ?? Model.TamanioPagina;
+        return Url.Action(Model.ActionName, rv) ?? "#";
+    }
+}
+
+<div class="pagination-bar">
+    <div class="pagination-info">
+        Mostrando <strong>@Model.RegistroInicio–@Model.RegistroFin</strong> de <strong>@Model.TotalRegistros</strong> registros
+        (Pág. <strong>@actual</strong> / @totalPaginas)
+    </div>
+
+    <div class="pagination-controls">
+        <form asp-action="@Model.ActionName" method="get" class="pagination-size-form">
+            @foreach (var kv in Model.ExtraRouteValues)
+            {
+                <input type="hidden" name="@kv.Key" value="@kv.Value" />
+            }
+            <input type="hidden" name="@Model.ParamPagina" value="1" />
+            <label class="pagination-size-label">
+                Por página:
+                <select name="@Model.ParamTamanio" onchange="this.form.submit()">
+                    @foreach (var opt in new[] { 10, 15, 25, 50 })
+                    {
+                        if (Model.TamanioPagina == opt)
+                        {
+                            <option value="@opt" selected>@opt</option>
+                        }
+                        else
+                        {
+                            <option value="@opt">@opt</option>
+                        }
+                    }
+                </select>
+            </label>
+        </form>
+
+        @if (actual > 1)
+        {
+            <a class="btn btn-outline btn-sm" href="@BuildUrl(actual - 1)">« Anterior</a>
+        }
+        else
+        {
+            <span class="btn btn-outline btn-sm pagination-disabled">« Anterior</span>
+        }
+
+        @if (inicioVentana > 1)
+        {
+            <a class="btn btn-outline btn-sm" href="@BuildUrl(1)">1</a>
+            if (inicioVentana > 2)
+            {
+                <span class="muted">…</span>
+            }
+        }
+
+        @for (int p = inicioVentana; p <= finVentana; p++)
+        {
+            <a class="btn btn-sm @(p == actual ? "btn-primary" : "btn-outline")" href="@BuildUrl(p)">@p</a>
+        }
+
+        @if (finVentana < totalPaginas)
+        {
+            if (finVentana < totalPaginas - 1)
+            {
+                <span class="muted">…</span>
+            }
+            <a class="btn btn-outline btn-sm" href="@BuildUrl(totalPaginas)">@totalPaginas</a>
+        }
+
+        @if (actual < totalPaginas)
+        {
+            <a class="btn btn-outline btn-sm" href="@BuildUrl(actual + 1)">Siguiente »</a>
+        }
+        else
+        {
+            <span class="btn btn-outline btn-sm pagination-disabled">Siguiente »</span>
+        }
+    </div>
+</div>

@@ -1,0 +1,136 @@
+@inject DermaEcom.Mvc.Services.DatabaseHotSwapService HotSwap
+@{
+    string ctrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    string act = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    bool autenticado = User.Identity?.IsAuthenticated == true;
+    bool esAdmin = User.IsInRole("ADMIN");
+    bool esCliente = User.IsInRole("CLIENTE");
+    bool esFacturacion = User.IsInRole("FACTURACION");
+    bool esWms = User.IsInRole("ALMACEN_WMS") || User.IsInRole("AUDITOR_COFEPRIS");
+    bool esDerm = User.IsInRole("DERMOCONSULTOR");
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] — DermaCare MVC</title>
+    <link rel="stylesheet" href="~/css/site.css" />
+</head>
+<body>
+    <header class="topbar">
+        <a asp-controller="Catalogo" asp-action="Index" class="topbar-brand">
+            <div class="brand-badge">DC</div>
+            <div>
+                <h1>DermaCare E-Commerce</h1>
+                <p class="subtitle">ASP.NET Core MVC · Entity Framework Core + LINQ</p>
+            </div>
+        </a>
+
+        <div class="topbar-controls">
+            <span class="role-tag" title="Motor de base de datos activo en tiempo real">
+                BD: @HotSwap.ActiveEngineDisplay
+            </span>
+            @if (autenticado)
+            {
+                <div class="user-pill">
+                    <span>@User.Identity!.Name</span>
+                    <span class="role-tag">@(User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ?? "USUARIO")</span>
+                    <form asp-controller="Cuenta" asp-action="Logout" method="post" style="display:inline;">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-ghost btn-sm">Salir</button>
+                    </form>
+                </div>
+            }
+            else
+            {
+                <a asp-controller="Cuenta" asp-action="Login" class="btn btn-outline btn-sm">Iniciar Sesión</a>
+                <a asp-controller="Cuenta" asp-action="Register" class="btn btn-primary btn-sm">Crear Cuenta</a>
+            }
+        </div>
+    </header>
+
+    <nav class="nav-tabs">
+        <a asp-controller="Catalogo" asp-action="Index" class="nav-link @(ctrl == "Catalogo" ? "active" : "")">Catálogo y Carrito</a>
+
+        @if (esCliente || esDerm || esAdmin)
+        {
+            <a asp-controller="Perfil" asp-action="Index" class="nav-link @(ctrl == "Perfil" ? "active" : "")">Perfil Cutáneo y ARCO</a>
+            <a asp-controller="Promociones" asp-action="MisBeneficios" class="nav-link @(ctrl == "Promociones" && act == "MisBeneficios" ? "active" : "")">Mis Beneficios</a>
+            <a asp-controller="Postventa" asp-action="MiSoporte" class="nav-link @(ctrl == "Postventa" && act == "MiSoporte" ? "active" : "")">Soporte y RAM</a>
+            <a asp-controller="Clinico" asp-action="MisRutinas" class="nav-link @(ctrl == "Clinico" && act == "MisRutinas" ? "active" : "")">Rutinas de Belleza</a>
+            <a asp-controller="Recetas" asp-action="Index" class="nav-link @(ctrl == "Recetas" ? "active" : "")">Recetas Digitales</a>
+        }
+
+        @if (esCliente)
+        {
+            <a asp-controller="Pedidos" asp-action="MisPedidos" class="nav-link @(ctrl == "Pedidos" && act == "MisPedidos" ? "active" : "")">Mis Pedidos y Facturas</a>
+        }
+
+        @if (esAdmin || esFacturacion)
+        {
+            <a asp-controller="Pedidos" asp-action="Index" class="nav-link @(ctrl == "Pedidos" && act == "Index" ? "active" : "")">Órdenes y CFDI 4.0</a>
+            <a asp-controller="Pagos" asp-action="Index" class="nav-link @(ctrl == "Pagos" ? "active" : "")">Pagos y Antifraude</a>
+        }
+
+        @if (esAdmin || esWms || esFacturacion)
+        {
+            <a asp-controller="Envios" asp-action="Index" class="nav-link @(ctrl == "Envios" && act == "Index" ? "active" : "")">Envíos y Rastreo</a>
+        }
+
+        @if (esAdmin || esWms)
+        {
+            <a asp-controller="Wms" asp-action="Index" class="nav-link @(ctrl == "Wms" ? "active" : "")">Almacén FEFO y RMA</a>
+            <a asp-controller="ControlSanitario" asp-action="Index" class="nav-link @(ctrl == "ControlSanitario" ? "active" : "")">Control Sanitario WMS</a>
+            <a asp-controller="Compras" asp-action="Index" class="nav-link @(ctrl == "Compras" ? "active" : "")">Compras y QA</a>
+        }
+
+        @if (esAdmin || esWms || esDerm)
+        {
+            <a asp-controller="Postventa" asp-action="Index" class="nav-link @(ctrl == "Postventa" && act == "Index" ? "active" : "")">Postventa y COFEPRIS</a>
+        }
+
+        @if (esAdmin || esDerm || User.IsInRole("AUDITOR_COFEPRIS"))
+        {
+            <a asp-controller="Clinico" asp-action="Index" class="nav-link @(ctrl == "Clinico" && act == "Index" ? "active" : "")">Catálogo Clínico</a>
+        }
+
+        @if (esAdmin)
+        {
+            <a asp-controller="Promociones" asp-action="Index" class="nav-link @(ctrl == "Promociones" && act == "Index" ? "active" : "")">Promociones y Marketing</a>
+            <a asp-controller="Auditoria" asp-action="Index" class="nav-link @(ctrl == "Auditoria" ? "active" : "")">Auditoría y 10 Consultas LINQ</a>
+            <a asp-controller="Cuenta" asp-action="MatrizRoles" class="nav-link @(ctrl == "Cuenta" && act == "MatrizRoles" ? "active" : "")">Matriz RBAC</a>
+            <a asp-controller="Entidades" asp-action="Index" class="nav-link @(ctrl == "Entidades" ? "active" : "")">Controladores por Modelo (150)</a>
+        }
+    </nav>
+
+    <main class="container">
+        @if (TempData["MensajeOk"] is string ok)
+        {
+            <div class="alert alert-ok">@ok</div>
+        }
+        @if (TempData["MensajeErr"] is string err)
+        {
+            <div class="alert alert-err">@err</div>
+        }
+
+        @RenderBody()
+    </main>
+
+    <footer class="site-footer">
+        <div class="footer-inner">
+            <div>
+                <strong>CRIOSEL DERMOCOSMÉTICA Y SALUD DIGITAL S.A.P.I. DE C.V.</strong> — Plataforma <strong>DERMA-ECOM</strong><br />
+                <span class="muted">Av. Tecnológico #1200, Col. Tecnológico, C.P. 25700, Monclova, Coahuila · Derechos ARCO: <code>derechos.arco@criosel.com.mx</code> · Privacidad: <code>privacidad@criosel.com.mx</code></span>
+            </div>
+            <div class="footer-links">
+                <a asp-controller="Legal" asp-action="Terminos">Términos y Condiciones (EULA)</a>
+                <a asp-controller="Legal" asp-action="Privacidad">Aviso de Privacidad Integral (LFPDPPP)</a>
+                <a asp-controller="Legal" asp-action="VentasControladas">Ventas Controladas y RMA</a>
+            </div>
+        </div>
+    </footer>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

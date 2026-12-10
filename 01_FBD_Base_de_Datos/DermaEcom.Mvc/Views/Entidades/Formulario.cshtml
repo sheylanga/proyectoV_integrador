@@ -1,0 +1,93 @@
+@model DermaEcom.Mvc.Models.ViewModels.EntityFormVm
+@{
+    string titulo = Model.EsEdicion ? $"Editar {Model.ModelName} #{Model.Id}" : $"Nuevo registro en {Model.ModelName}";
+    ViewData["Title"] = titulo;
+    string actionName = Model.EsEdicion ? "Editar" : "Crear";
+}
+
+<article class="card">
+    <div class="card-header-row">
+        <div>
+            <h2>@titulo</h2>
+            <p class="muted" style="margin:4px 0 0;">
+                Controlador: <code>@(Model.ControllerName)Controller</code> · Tabla: <code>@(Model.Schema).@Model.TableName</code>
+            </p>
+        </div>
+        <a asp-controller="@Model.ControllerName" asp-action="Index" class="btn btn-outline btn-sm">« Cancelar y volver</a>
+    </div>
+
+    <form asp-controller="@Model.ControllerName" asp-action="@actionName" asp-route-id="@Model.Id" method="post" class="form-stack mt-16">
+        @Html.AntiForgeryToken()
+
+        @foreach (var f in Model.Fields)
+        {
+            var m = f.Meta;
+            string reqAttr = m.IsRequired && !m.IsSensitive ? "required" : "";
+            <label>
+                <span>
+                    <strong>@m.ColumnName</strong>
+                    <span class="muted" style="font-size:0.82rem;">(@m.PropertyName · @m.TypeLabel@(m.IsRequired ? " · obligatorio" : ""))</span>
+                    @if (!string.IsNullOrWhiteSpace(m.FkTargetModel))
+                    {
+                        <span class="tag" style="margin-left:6px;">FK → @m.FkTargetModel</span>
+                    }
+                </span>
+
+                @if (m.FkOptions.Count > 0)
+                {
+                    <select name="@m.PropertyName" @(m.IsRequired ? "required" : null)>
+                        <option value="">-- Selecciona @m.FkTargetModel --</option>
+                        @foreach (var opt in m.FkOptions)
+                        {
+                            if (f.RawValue == opt.Id.ToString())
+                            {
+                                <option value="@opt.Id" selected>@opt.Texto</option>
+                            }
+                            else
+                            {
+                                <option value="@opt.Id">@opt.Texto</option>
+                            }
+                        }
+                    </select>
+                }
+                else if (m.TypeLabel == "bool")
+                {
+                    bool isChecked = string.Equals(f.RawValue, "true", StringComparison.OrdinalIgnoreCase);
+                    <span style="display:inline-flex;align-items:center;gap:8px;margin-top:4px;">
+                        <input type="checkbox" name="@m.PropertyName" value="true" @(isChecked ? "checked" : null) />
+                        <span>Sí / Activo</span>
+                    </span>
+                }
+                else if (m.TypeLabel == "date")
+                {
+                    <input type="date" name="@m.PropertyName" value="@f.RawValue" @(m.IsRequired ? "required" : null) />
+                }
+                else if (m.TypeLabel == "datetime")
+                {
+                    <input type="datetime-local" name="@m.PropertyName" value="@f.RawValue" @(m.IsRequired ? "required" : null) />
+                }
+                else if (m.TypeLabel == "number")
+                {
+                    <input type="number" step="1" name="@m.PropertyName" value="@f.RawValue" @(m.IsRequired ? "required" : null) />
+                }
+                else if (m.TypeLabel == "decimal")
+                {
+                    <input type="number" step="0.01" name="@m.PropertyName" value="@f.RawValue" @(m.IsRequired ? "required" : null) />
+                }
+                else if (m.IsSensitive)
+                {
+                    <input type="password" name="@m.PropertyName" value="" placeholder="@(Model.EsEdicion ? "Dejar vacío para conservar el valor actual" : "Ingresa valor protegido")" @(m.IsRequired && !Model.EsEdicion ? "required" : null) />
+                }
+                else
+                {
+                    <input type="text" name="@m.PropertyName" value="@f.RawValue" maxlength="@(m.MaxLength ?? 500)" @(m.IsRequired ? "required" : null) />
+                }
+            </label>
+        }
+
+        <div class="query-buttons mt-12">
+            <button type="submit" class="btn btn-primary">@(Model.EsEdicion ? "Guardar Cambios" : "Crear Registro")</button>
+            <a asp-controller="@Model.ControllerName" asp-action="Index" class="btn btn-outline">Cancelar</a>
+        </div>
+    </form>
+</article>

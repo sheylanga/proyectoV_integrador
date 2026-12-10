@@ -1,0 +1,49 @@
+@model DermaEcom.Mvc.Models.ViewModels.EntityDetalleVm
+@{
+    ViewData["Title"] = $"{Model.ModelName} #{Model.Id}";
+}
+
+<article class="card">
+    <div class="card-header-row">
+        <div>
+            <h2>Detalle de <strong>@Model.ModelName</strong> · #@Model.Id</h2>
+            <p class="muted" style="margin:4px 0 0;">
+                Controlador: <code>@(Model.ControllerName)Controller</code> · Tabla: <code>@(Model.Schema).@Model.TableName</code>
+            </p>
+        </div>
+        <div class="query-buttons">
+            <a asp-controller="@Model.ControllerName" asp-action="Index" class="btn btn-outline btn-sm">« Volver al listado</a>
+            <a asp-controller="@Model.ControllerName" asp-action="Editar" asp-route-id="@Model.Id" class="btn btn-primary btn-sm">Editar</a>
+        </div>
+    </div>
+
+    <div class="table-wrap mt-12">
+        <table>
+            <thead>
+                <tr>
+                    <th>Propiedad C#</th>
+                    <th>Columna BD</th>
+                    <th>Tipo / FK</th>
+                    <th>Valor</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var f in Model.Fields)
+                {
+                    <tr>
+                        <td><strong>@f.Meta.PropertyName</strong></td>
+                        <td><code>@f.Meta.ColumnName</code></td>
+                        <td>
+                            <span class="tag">@f.Meta.TypeLabel</span>
+                            @if (!string.IsNullOrWhiteSpace(f.Meta.FkTargetModel))
+                            {
+                                <span class="muted" style="font-size:0.82rem;">→ @f.Meta.FkTargetModel</span>
+                            }
+                        </td>
+                        <td>@f.DisplayValue</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</article>

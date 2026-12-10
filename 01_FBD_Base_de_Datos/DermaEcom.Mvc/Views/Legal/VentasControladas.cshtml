@@ -1,0 +1,41 @@
+@{
+    ViewData["Title"] = "Ventas Controladas y Farmacovigilancia";
+}
+
+<article class="card">
+    <div class="card-header-row">
+        <div>
+            <h2>Política Sanitaria de Ventas Controladas, Recetas (Rx) y Devoluciones</h2>
+            <p class="muted" style="margin:4px 0 0;">
+                Ley General de Salud (Art. 226 y 269–270) · Reglamento de Insumos para la Salud (RIS) · NOM-220-SSA1-2016
+            </p>
+        </div>
+        <a asp-controller="Catalogo" asp-action="Index" class="btn btn-primary btn-sm">Volver al Catálogo</a>
+    </div>
+
+    <div class="legal-doc">
+        <section>
+            <h3>1. Productos de Venta Pública vs. Productos Controlados (Rx)</h3>
+            <ul>
+                <li><strong>Venta Pública (OTC / Cosméticos):</strong> Productos dermocosméticos de uso libre con registro sanitario y composición INCI transparente.</li>
+                <li><strong>Productos con Prescripción (Rx):</strong> Fórmulas marcadas con <code>Requiere Receta Médica</code> sujetas a validación clínica en <a asp-controller="Recetas" asp-action="Index">Recetas Digitales</a> antes de liberarse para surtido FEFO.</li>
+            </ul>
+        </section>
+
+        <section>
+            <h3>2. Control de Cadena de Frío y Trazabilidad por Lote (FEFO)</h3>
+            <p>
+                Los activos sensibles a temperatura se almacenan y despachan bajo monitoreo continuo entre <strong>+2 °C y +8 °C</strong>.
+                Todos los envíos se asignan mediante rotación <strong>FEFO</strong> (primero en caducar, primero en salir) vinculando lote sanitario por paquete.
+            </p>
+        </section>
+
+        <section>
+            <h3>3. Inspección Sanitaria de Retorno (RMA) y Farmacovigilancia COFEPRIS</h3>
+            <p>
+                En cumplimiento de las normas de bioseguridad sanitaria, todo producto abierto sin defecto de fábrica no puede reincorporarse al inventario de venta al público.
+                Si presentas alguna reacción cutánea adversa, registra tu caso en <a asp-controller="Postventa" asp-action="MiSoporte">Soporte y RAM</a> para valoración sanitaria y notificación ante COFEPRIS.
+            </p>
+        </section>
+    </div>
+</article>

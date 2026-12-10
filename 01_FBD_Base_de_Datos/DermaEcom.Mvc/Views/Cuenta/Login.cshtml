@@ -1,0 +1,59 @@
+@model DermaEcom.Mvc.Models.ViewModels.LoginVm
+@{
+    ViewData["Title"] = "Iniciar Sesión";
+}
+
+<div class="grid-2">
+    <article class="card">
+        <h2>Iniciar Sesión</h2>
+        <p class="muted">Autenticación PBKDF2-SHA512 con bloqueo automático al 5.º intento fallido.</p>
+
+        <form asp-action="Login" method="post" class="form-stack">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="ReturnUrl" />
+            <div asp-validation-summary="All"></div>
+
+            <label>
+                Correo electrónico
+                <input asp-for="Email" type="email" id="loginEmail" placeholder="usuario@dermacare.mx" />
+                <span asp-validation-for="Email"></span>
+            </label>
+
+            <label>
+                Contraseña
+                <input asp-for="Password" type="password" id="loginPassword" placeholder="••••••••" />
+                <span asp-validation-for="Password"></span>
+            </label>
+
+            <button type="submit" class="btn btn-primary">Entrar al Sistema</button>
+            <div style="text-align:right;">
+                <a asp-action="Recuperar" class="muted" style="font-size:0.86rem;">¿Olvidaste tu contraseña? Recupérala aquí</a>
+            </div>
+        </form>
+
+        <div class="mt-16">
+            <p class="muted">Cuentas Seed de Prueba (clave: <code>DermaCare#2026</code>):</p>
+            <div class="chip-grid">
+                <button type="button" class="chip" onclick="fillSeed('sofia.ramirez.2@dermacare.mx')">ADMIN (Sofía)</button>
+                <button type="button" class="chip" onclick="fillSeed('alejandro.hernandez.4@dermacare.mx')">FACTURACIÓN (Alejandro)</button>
+                <button type="button" class="chip" onclick="fillSeed('diego.martinez.6@correo.mx')">CLIENTE (Diego)</button>
+                <button type="button" class="chip chip-warn" onclick="fillSeed('carlos.mendoza.1@dermacare.mx')">ADMIN Bloqueado (Carlos)</button>
+            </div>
+        </div>
+    </article>
+
+    <article class="card">
+        <h2>¿Aún no tienes cuenta?</h2>
+        <p class="muted">Regístrate como cliente para crear tu perfil cutáneo LFPDPPP, comprar en línea y consultar tus pedidos y facturas CFDI 4.0.</p>
+        <a asp-action="Register" class="btn btn-secondary mt-12">Registrarme como Cliente</a>
+    </article>
+</div>
+
+@section Scripts {
+    <script>
+        function fillSeed(email) {
+            document.getElementById("loginEmail").value = email;
+            document.getElementById("loginPassword").value = "DermaCare#2026";
+        }
+    </script>
+}

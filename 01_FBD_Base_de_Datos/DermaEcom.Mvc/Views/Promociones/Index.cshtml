@@ -1,0 +1,574 @@
+@model DermaEcom.Mvc.Models.ViewModels.PromocionesAdminVm
+@{
+    ViewData["Title"] = "Promociones y Marketing";
+    var secciones = new (string Key, string Label)[]
+    {
+        ("cupones", "1. Cupones"),
+        ("flash", "2. Ventas Flash"),
+        ("giftcards", "3. Giftcards"),
+        ("gwp", "4. Regalos GWP"),
+        ("planes", "5. Suscripciones"),
+        ("afiliados", "6. Afiliados"),
+        ("notificaciones", "7. Notificaciones Push"),
+        ("reservas", "8. Reservas de Stock")
+    };
+}
+
+<article class="card">
+    <div class="card-header-row">
+        <div>
+            <h2>Promociones, Fidelización y Marketing</h2>
+            <p class="muted" style="margin:4px 0 0;">Selecciona una sección para administrarla de forma independiente con paginación real en servidor.</p>
+        </div>
+        <span class="tag tag-ok">@Model.Paginacion.TotalRegistros registro(s) en sección</span>
+    </div>
+
+    <div class="query-buttons mt-12">
+        @foreach (var s in secciones)
+        {
+            <a asp-action="Index" asp-route-seccion="@s.Key"
+               class="btn btn-sm @(Model.SeccionActiva == s.Key ? "btn-primary" : "btn-outline")">
+                @s.Label
+            </a>
+        }
+    </div>
+</article>
+
+@if (Model.SeccionActiva == "cupones")
+{
+    <div class="grid-2 mt-16">
+        <article class="card">
+            <h2>Nuevo Cupón Promocional</h2>
+            <form asp-action="CrearCupon" method="post" class="form-stack">
+                @Html.AntiForgeryToken()
+                <label>
+                    Campaña
+                    <select name="idCampania">
+                        @foreach (var c in Model.Campanias)
+                        {
+                            <option value="@c.Id">@c.Texto</option>
+                        }
+                    </select>
+                </label>
+                <label>
+                    Tipo de descuento
+                    <select name="idTipoDescuento">
+                        @foreach (var td in Model.TiposDescuento)
+                        {
+                            <option value="@td.Id">@td.Texto</option>
+                        }
+                    </select>
+                </label>
+                <div class="grid-2-tight">
+                    <label>Código cupón <input type="text" name="codigoCupon" required maxlength="30" placeholder="DERMA15" /></label>
+                    <label>Valor descuento <input type="number" step="0.01" min="1" name="valorDescuento" required value="15" /></label>
+                </div>
+                <div class="grid-2-tight">
+                    <label>Compra mínima <input type="number" step="0.01" min="0" name="montoMinimoCompra" value="500" /></label>
+                    <label>Límite usos <input type="number" min="1" name="limiteUsosTotales" value="100" /></label>
+                </div>
+                <label>Expiración <input type="date" name="fechaExpiracion" value="@DateTime.Today.AddDays(30).ToString("yyyy-MM-dd")" required /></label>
+                <button type="submit" class="btn btn-primary">Crear Cupón</button>
+            </form>
+
+            <hr style="margin:14px 0;border:none;border-top:1px solid var(--border);" />
+            <h3>Reglas de Elegibilidad y Categorías Excluidas</h3>
+            <form asp-action="GuardarReglaCupon" method="post" class="form-stack">
+                @Html.AntiForgeryToken()
+                <div class="grid-2-tight">
+                    <label>
+                        Cupón
+                        <select name="idCupon">
+                            @foreach (var c in Model.Cupones)
+                            {
+                                <option value="@c.Id">@c.CodigoCupon</option>
+                            }
+                        </select>
+                    </label>
+                    <label>
+                        Excluir categoría (opcional)
+                        <select name="idCategoriaExcluida">
+                            <option value="">Ninguna</option>
+                            @foreach (var cat in Model.CategoriasSelect)
+                            {
+                                <option value="@cat.Id">@cat.Texto</option>
+                            }
+                        </select>
+                    </label>
+                </div>
+                <div class="grid-2-tight">
+                    <label class="checkbox-row"><input type="checkbox" name="soloPrimeraCompra" value="true" /><span>Solo primera compra</span></label>
+                    <label class="checkbox-row"><input type="checkbox" name="excluyeKitsPromocionales" value="true" checked /><span>Excluye kits promocionales</span></label>
+                </div>
+                <button type="submit" class="btn btn-secondary btn-sm">Guardar Regla y Exclusión</button>
+            </form>
+        </article>
+
+        <article class="card">
+            <h2>Cupones Registrados</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Código</th><th>Tipo</th><th>Valor</th><th>Mínimo</th><th>Usos</th><th>Expira</th></tr></thead>
+                    <tbody>
+                        @foreach (var c in Model.Cupones)
+                        {
+                            <tr>
+                                <td><code>@c.CodigoCupon</code></td>
+                                <td>@c.TipoDescuento</td>
+                                <td>@c.ValorDescuento.ToString("N2")</td>
+                                <td>$@c.MontoMinimoCompra.ToString("N2")</td>
+                                <td>@c.UsosActuales / @c.LimiteUsosTotales</td>
+                                <td>@c.FechaExpiracion.ToString("yyyy-MM-dd")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <partial name="_Paginacion" model="Model.Paginacion" />
+
+            @if (Model.ExclusionesCupon.Count > 0)
+            {
+                <h3 class="mt-16">Categorías Excluidas y Reglas por Cupón</h3>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Cupón</th><th>Categoría Excluida</th><th>1.ª Compra</th><th>Excl. Kits</th></tr></thead>
+                        <tbody>
+                            @foreach (var ex in Model.ExclusionesCupon)
+                            {
+                                <tr>
+                                    <td><code>@ex.CodigoCupon</code></td>
+                                    <td>@ex.CategoriaExcluida</td>
+                                    <td>@(ex.SoloPrimeraCompra ? "Sí" : "No")</td>
+                                    <td>@(ex.ExcluyeKitsPromocionales ? "Sí" : "No")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </article>
+    </div>
+}
+else if (Model.SeccionActiva == "flash")
+{
+    <div class="grid-2 mt-16">
+        <article class="card">
+            <h2>Programar Venta Flash Horaria</h2>
+            <form asp-action="CrearVentaFlash" method="post" class="form-stack">
+                @Html.AntiForgeryToken()
+                <label>
+                    Producto / Variante SKU
+                    <select name="idVarianteSku">
+                        @foreach (var v in Model.Variantes)
+                        {
+                            <option value="@v.Id">@v.Texto</option>
+                        }
+                    </select>
+                </label>
+                <div class="grid-2-tight">
+                    <label>Precio Oferta Flash <input type="number" step="0.01" min="1" name="precioOfertaFlash" required value="299" /></label>
+                    <label>Stock Flash <input type="number" min="1" name="stockDestinadoFlash" required value="20" /></label>
+                </div>
+                <div class="grid-2-tight">
+                    <label>Inicio <input type="datetime-local" name="fechaHoraInicio" value="@DateTime.Now.AddMinutes(-5).ToString("yyyy-MM-ddTHH:mm")" required /></label>
+                    <label>Fin <input type="datetime-local" name="fechaHoraFin" value="@DateTime.Now.AddHours(24).ToString("yyyy-MM-ddTHH:mm")" required /></label>
+                </div>
+                <button type="submit" class="btn btn-secondary">Programar Venta Flash</button>
+            </form>
+        </article>
+
+        <article class="card">
+            <h2>Ventas Flash Registradas</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Producto</th><th>Normal</th><th>Flash</th><th>Vendidos</th><th>Fin</th></tr></thead>
+                    <tbody>
+                        @foreach (var f in Model.VentasFlash)
+                        {
+                            <tr>
+                                <td><strong>@f.Producto</strong> <span class="muted">(@f.SkuCodigo)</span></td>
+                                <td>$@f.PrecioOriginal.ToString("N2")</td>
+                                <td><strong>$@f.PrecioOfertaFlash.ToString("N2")</strong></td>
+                                <td>@f.StockVendidoFlash / @f.StockDestinadoFlash</td>
+                                <td>@f.FechaHoraFin.ToString("yyyy-MM-dd HH:mm")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <partial name="_Paginacion" model="Model.Paginacion" />
+        </article>
+    </div>
+}
+else if (Model.SeccionActiva == "giftcards")
+{
+    <div class="grid-2 mt-16">
+        <article class="card">
+            <h2>Emitir Tarjeta de Regalo (Giftcard)</h2>
+            <form asp-action="CrearGiftcard" method="post" class="form-stack">
+                @Html.AntiForgeryToken()
+                <div class="grid-2-tight">
+                    <label>Código Giftcard <input type="text" name="codigoGiftcard" required maxlength="128" placeholder="GIFT-DERMA-500" /></label>
+                    <label>Monto inicial <input type="number" step="0.01" min="1" name="montoInicial" required value="500" /></label>
+                </div>
+                <label>
+                    Cliente comprador
+                    <select name="idClienteComprador">
+                        @foreach (var cl in Model.Clientes)
+                        {
+                            <option value="@cl.Id">@cl.Texto</option>
+                        }
+                    </select>
+                </label>
+                <label>Vencimiento <input type="date" name="fechaVencimiento" value="@DateTime.Today.AddMonths(12).ToString("yyyy-MM-dd")" required /></label>
+                <button type="submit" class="btn btn-primary">Emitir Giftcard</button>
+            </form>
+        </article>
+
+        <article class="card">
+            <h2>Tarjetas de Regalo Emitidas</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Código</th><th>Comprador</th><th>Inicial</th><th>Saldo</th><th>Vence</th></tr></thead>
+                    <tbody>
+                        @foreach (var g in Model.Giftcards)
+                        {
+                            <tr>
+                                <td><code>@(g.CodigoReferencia.Length > 24 ? g.CodigoReferencia[..24] + "…" : g.CodigoReferencia)</code></td>
+                                <td>@g.Comprador</td>
+                                <td>$@g.MontoInicial.ToString("N2")</td>
+                                <td><strong>$@g.SaldoActual.ToString("N2")</strong></td>
+                                <td>@g.FechaVencimiento.ToString("yyyy-MM-dd")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <partial name="_Paginacion" model="Model.Paginacion" />
+        </article>
+    </div>
+}
+else if (Model.SeccionActiva == "gwp")
+{
+    <div class="grid-2 mt-16">
+        <article class="card">
+            <h2>Nuevo Regalo por Compra (GWP)</h2>
+            <form asp-action="CrearGwp" method="post" class="form-stack">
+                @Html.AntiForgeryToken()
+                <div class="grid-2-tight">
+                    <label>Código GWP <input type="text" name="codigoPromocionGwp" required maxlength="30" placeholder="GWP-MINISERO" /></label>
+                    <label>Nombre promoción <input type="text" name="nombrePromocion" required maxlength="100" placeholder="Mini Suero Gratis" /></label>
+                </div>
+                <label>
+                    Producto regalo (SKU)
+                    <select name="idVarianteSkuRegalo">
+                        @foreach (var v in Model.Variantes)
+                        {
+                            <option value="@v.Id">@v.Texto</option>
+                        }
+                    </select>
+                </label>
+                <div class="grid-2-tight">
+                    <label>Compra mínima <input type="number" step="0.01" min="1" name="montoMinimoRequerido" required value="1200" /></label>
+                    <label>Stock regalos <input type="number" min="1" name="stockMaximoRegalos" required value="50" /></label>
+                </div>
+                <button type="submit" class="btn btn-secondary">Guardar Regalo por Compra</button>
+            </form>
+        </article>
+
+        <article class="card">
+            <h2>Promociones GWP Configuradas</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Código</th><th>Promoción</th><th>Mínimo</th><th>Regalo</th><th>Entregados</th></tr></thead>
+                    <tbody>
+                        @foreach (var g in Model.RegalosGwp)
+                        {
+                            <tr>
+                                <td><code>@g.CodigoPromocionGwp</code></td>
+                                <td>@g.NombrePromocion</td>
+                                <td>$@g.MontoMinimoRequerido.ToString("N2")</td>
+                                <td>@g.ProductoRegalo <span class="muted">(@g.SkuRegalo)</span></td>
+                                <td>@g.RegalosEntregados / @g.StockMaximoRegalos</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <partial name="_Paginacion" model="Model.Paginacion" />
+        </article>
+    </div>
+}
+else if (Model.SeccionActiva == "planes")
+{
+    <div class="grid-2 mt-16">
+        <article class="card">
+            <h2>Nuevo Plan de Suscripción</h2>
+            <form asp-action="CrearPlanSuscripcion" method="post" class="form-stack">
+                @Html.AntiForgeryToken()
+                <div class="grid-2-tight">
+                    <label>Código plan <input type="text" name="codigoPlan" required maxlength="30" placeholder="PLAN-GLOW" /></label>
+                    <label>Nombre plan <input type="text" name="nombrePlan" required maxlength="100" placeholder="Rutina Facial Mensual" /></label>
+                </div>
+                <label>Descripción <input type="text" name="descripcion" maxlength="300" placeholder="Reposición automática dermatológica" /></label>
+                <div class="grid-2-tight">
+                    <label>Precio base <input type="number" step="0.01" min="1" name="precioRecurrenteBase" required value="799" /></label>
+                    <label>% Descuento fidelidad <input type="number" step="0.5" min="0" max="50" name="descuentoPorcentualFidelidad" value="10" /></label>
+                </div>
+                <button type="submit" class="btn btn-primary">Crear Plan</button>
+            </form>
+        </article>
+
+        <article class="card">
+            <h2>Planes de Suscripción</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Código</th><th>Plan</th><th>Descripción</th><th>Precio</th><th>Fidelidad</th></tr></thead>
+                    <tbody>
+                        @foreach (var p in Model.PlanesSuscripcion)
+                        {
+                            <tr>
+                                <td><code>@p.CodigoPlan</code></td>
+                                <td><strong>@p.NombrePlan</strong></td>
+                                <td class="muted">@p.Descripcion</td>
+                                <td>$@p.PrecioRecurrenteBase.ToString("N2")</td>
+                                <td>@p.DescuentoPorcentualFidelidad.ToString("N1")%</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <partial name="_Paginacion" model="Model.Paginacion" />
+        </article>
+    </div>
+
+    <div class="grid-2 mt-16">
+        <article class="card">
+            <h3>Calendario de Entregas Beauty-Box</h3>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Suscripción</th><th>Ciclo</th><th>Despacho Programado</th><th>Estado</th></tr></thead>
+                    <tbody>
+                        @foreach (var ce in Model.CalendarioSuscripciones)
+                        {
+                            <tr>
+                                <td><code>@ce.FolioSuscripcion</code></td>
+                                <td>#@ce.NumeroCicloPeriodo</td>
+                                <td>@ce.FechaProgramadaDespacho.ToString("yyyy-MM-dd")</td>
+                                <td><span class="tag tag-cold">@ce.EstadoDespacho</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </article>
+        <article class="card">
+            <h3>Bitácora de Estados de Suscripciones</h3>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Suscripción</th><th>Transición</th><th>Motivo</th><th>Fecha</th></tr></thead>
+                    <tbody>
+                        @foreach (var sb in Model.BitacoraSuscripciones)
+                        {
+                            <tr>
+                                <td><code>@sb.FolioSuscripcion</code></td>
+                                <td>@sb.EstadoAnterior → <strong>@sb.EstadoNuevo</strong></td>
+                                <td class="muted">@sb.MotivoCambio</td>
+                                <td>@sb.FechaCambio.ToString("yyyy-MM-dd HH:mm")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </article>
+    </div>
+}
+else if (Model.SeccionActiva == "afiliados")
+{
+    <div class="grid-2 mt-16">
+        <article class="card">
+            <h2>Registrar Afiliado / Influencer</h2>
+            <form asp-action="CrearAfiliado" method="post" class="form-stack">
+                @Html.AntiForgeryToken()
+                <div class="grid-2-tight">
+                    <label>Código afiliado <input type="text" name="codigoAfiliado" required maxlength="30" placeholder="DRA_SOFIA" /></label>
+                    <label>
+                        Usuario vinculado
+                        <select name="idUsuario">
+                            @foreach (var u in Model.Usuarios)
+                            {
+                                <option value="@u.Id">@u.Texto</option>
+                            }
+                        </select>
+                    </label>
+                </div>
+                <div class="grid-2-tight">
+                    <label>Canal / Red social <input type="text" name="nombreCanalRedSocial" required maxlength="100" placeholder="Instagram @@drasofia" /></label>
+                    <label>% Comisión <input type="number" step="0.5" min="1" max="40" name="porcentajeComision" required value="8" /></label>
+                </div>
+                <label>CLABE interbancaria (18 dígitos) <input type="text" name="clabeInterbancaria" maxlength="18" value="012180000000000001" required /></label>
+                <button type="submit" class="btn btn-secondary">Registrar Afiliado</button>
+            </form>
+        </article>
+
+        <article class="card">
+            <h2>Afiliados y Comisiones</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Código</th><th>Canal</th><th>Usuario</th><th>%</th><th>Ventas</th><th>Comisiones</th></tr></thead>
+                    <tbody>
+                        @foreach (var a in Model.Afiliados)
+                        {
+                            <tr>
+                                <td><code>@a.CodigoAfiliado</code></td>
+                                <td>@a.NombreCanalRedSocial</td>
+                                <td class="muted">@a.EmailUsuario</td>
+                                <td>@a.PorcentajeComision.ToString("N1")%</td>
+                                <td>@a.VentasAtribuidas</td>
+                                <td><strong>$@a.TotalComisiones.ToString("N2")</strong></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <partial name="_Paginacion" model="Model.Paginacion" />
+        </article>
+    </div>
+}
+else if (Model.SeccionActiva == "notificaciones")
+{
+    <div class="grid-2 mt-16">
+        <article class="card">
+            <h2>Enviar Notificación Push / Email</h2>
+            <form asp-action="EnviarNotificacion" method="post" class="form-stack">
+                @Html.AntiForgeryToken()
+                <div class="grid-2-tight">
+                    <label>
+                        Destinatario
+                        <select name="idUsuarioDestinatario">
+                            <option value="0">Todos los usuarios activos (Difusión)</option>
+                            @foreach (var u in Model.Usuarios)
+                            {
+                                <option value="@u.Id">@u.Texto</option>
+                            }
+                        </select>
+                    </label>
+                    <label>
+                        Canal
+                        <select name="tipoCanal">
+                            <option value="PUSH">PUSH</option>
+                            <option value="EMAIL">EMAIL</option>
+                        </select>
+                    </label>
+                </div>
+                <label>Título / Asunto <input type="text" name="tituloAsunto" required maxlength="150" placeholder="¡Venta Flash activa hoy!" /></label>
+                <label>Mensaje <textarea name="cuerpoMensaje" rows="3" required placeholder="Aprovecha hasta 30% de descuento en fotoprotección..."></textarea></label>
+                <button type="submit" class="btn btn-primary">Enviar Notificación</button>
+            </form>
+        </article>
+
+        <article class="card">
+            <h2>Historial de Notificaciones</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Destinatario</th><th>Canal</th><th>Título</th><th>Mensaje</th><th>Fecha</th></tr></thead>
+                    <tbody>
+                        @foreach (var n in Model.Notificaciones)
+                        {
+                            <tr>
+                                <td>@n.Destinatario</td>
+                                <td><span class="tag tag-cold">@n.TipoCanal</span></td>
+                                <td><strong>@n.TituloAsunto</strong></td>
+                                <td class="muted">@n.CuerpoMensaje</td>
+                                <td>@(n.FechaEnvio?.ToString("yyyy-MM-dd HH:mm") ?? "—")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <partial name="_Paginacion" model="Model.Paginacion" />
+        </article>
+    </div>
+}
+else if (Model.SeccionActiva == "reservas")
+{
+    <article class="card mt-16">
+        <div class="card-header-row">
+            <h2>Reservas Temporales de Stock (ventas.reservas_temporales_stock)</h2>
+            <span class="tag tag-cold">@Model.Paginacion.TotalRegistros reserva(s)</span>
+        </div>
+        <p class="muted">Se crean automáticamente al agregar artículos al carrito y se liberan al quitar o confirmar el pedido.</p>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>ID</th><th>Carrito</th><th>Cliente</th><th>Producto</th><th>SKU</th><th>Cant.</th><th>Reserva</th><th>Expira</th><th>Estado</th></tr></thead>
+                <tbody>
+                    @foreach (var r in Model.ReservasTemporales)
+                    {
+                        <tr>
+                            <td>@r.Id</td>
+                            <td>#@r.IdCarrito</td>
+                            <td>@r.Cliente</td>
+                            <td>@r.Producto</td>
+                            <td><code>@r.SkuCodigo</code></td>
+                            <td><strong>@r.CantidadReservada</strong></td>
+                            <td>@r.FechaReserva.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td>@r.FechaExpiracionReserva.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td>
+                                <span class="tag @(r.Liberada ? "tag-ok" : "tag-cold")">
+                                    @(r.Liberada ? "Liberada" : "Activa")
+                                </span>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <partial name="_Paginacion" model="Model.Paginacion" />
+    </article>
+
+    <article class="card mt-16">
+        <div class="card-header-row">
+            <h2>Carritos Abandonados y Seguimiento (items_carrito + carritos_abandonados_seguimiento)</h2>
+            <span class="tag tag-cold">@Model.CarritosAbandonados.Count carrito(s)</span>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Carrito</th><th>Cliente</th><th>Correo</th><th>Artículos</th><th>Monto Estimado</th><th>Última Actividad</th><th>Seguimiento</th><th>Acción</th></tr></thead>
+                <tbody>
+                    @foreach (var ca in Model.CarritosAbandonados)
+                    {
+                        <tr>
+                            <td>#@ca.IdCarrito</td>
+                            <td>@ca.Cliente</td>
+                            <td class="muted">@ca.EmailCliente</td>
+                            <td>@ca.TotalItems</td>
+                            <td>$@ca.MontoEstimado.ToString("N2")</td>
+                            <td>@ca.FechaUltimaActividad.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td>
+                                @if (ca.Recuperado)
+                                {
+                                    <span class="tag tag-ok">Recuperado</span>
+                                }
+                                else if (ca.RecordatorioEnviado)
+                                {
+                                    <span class="tag tag-cold">Recordatorio enviado</span>
+                                }
+                                else
+                                {
+                                    <span class="muted">Pendiente</span>
+                                }
+                            </td>
+                            <td>
+                                <form asp-action="EnviarRecordatorioCarrito" method="post" style="display:inline;">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="idCarrito" value="@ca.IdCarrito" />
+                                    <button type="submit" class="btn btn-primary btn-sm">Enviar Recordatorio</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </article>
+}

@@ -1,0 +1,195 @@
+@using System.Text.Json
+@model DermaEcom.Mvc.Models.ViewModels.MisPedidosIndexVm
+@{
+    ViewData["Title"] = "Mis Pedidos y Facturas";
+}
+
+<article class="card">
+    <div class="card-header-row">
+        <h2>Mis Pedidos Realizados</h2>
+        <span class="tag tag-ok">@Model.Pedidos.Count pedido(s)</span>
+    </div>
+
+    @if (Model.Pedidos.Count == 0)
+    {
+        <p class="muted">Aún no tienes pedidos registrados en tu cuenta.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th><th>Folio Pedido</th><th>Fecha</th><th>Entrega Estimada</th><th>Total Neto</th><th>Estado</th><th>Factura CFDI 4.0</th><th>Acción</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var o in Model.Pedidos)
+                    {
+                        var estadoClass = o.CodigoEstado switch
+                        {
+                            "ENTREGADA" => "tag-ok",
+                            "EN_TRANSITO" or "PREPARANDO" => "tag-cold",
+                            "CANCELADA" or "DEVUELTA" => "tag-rx",
+                            _ => ""
+                        };
+                        <tr>
+                            <td>@o.IdOrden</td>
+                            <td><strong>@o.FolioOrden</strong></td>
+                            <td>@o.FechaOrden.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td>
+                                @if (o.CodigoEstado == "CANCELADA")
+                                {
+                                    <span class="muted">—</span>
+                                }
+                                else if (o.CodigoEstado == "ENTREGADA")
+                                {
+                                    <span class="tag tag-ok">Entrega confirmada</span>
+                                }
+                                else
+                                {
+                                    <span class="tag tag-cold">2 a 7 días hábiles</span><br />
+                                    <span class="muted">@o.FechaOrden.AddDays(2).ToString("dd/MM") – @o.FechaOrden.AddDays(7).ToString("dd/MM")</span>
+                                }
+                            </td>
+                            <td>$@o.TotalNeto.ToString("N2")</td>
+                            <td>
+                                <span class="tag @estadoClass">@o.NombreEstado</span>
+                            </td>
+                            <td>
+                                @if (o.UuidSatFiscal.HasValue)
+                                {
+                                    <span class="tag tag-ok">@o.SerieFactura-@o.FolioFactura</span><br />
+                                    <code>@o.UuidSatFiscal</code>
+                                }
+                                else
+                                {
+                                    <span class="muted">Sin factura</span>
+                                }
+                            </td>
+                            <td>
+                                <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+                                    @if (o.CodigoEstado != "CANCELADA")
+                                    {
+                                        <a asp-controller="Envios" asp-action="Rastreo" asp-route-idOrden="@o.IdOrden" class="btn btn-outline btn-sm">Rastrear</a>
+                                    }
+                                    @if (o.CodigoEstado == "EN_TRANSITO")
+                                    {
+                                        <form asp-action="ConfirmarEntregaCliente" method="post" style="display:inline;">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="idOrden" value="@o.IdOrden" />
+                                            <button type="submit" class="btn btn-secondary btn-sm">Confirmar Recibido</button>
+                                        </form>
+                                    }
+                                    @if (o.UuidSatFiscal.HasValue)
+                                    {
+                                        <button type="button" class="btn btn-primary btn-sm" onclick="verFactura(@o.IdOrden)">Ver Factura</button>
+                                    }
+                                    else if (o.CodigoEstado != "CANCELADA")
+                                    {
+                                        <button type="button" class="btn btn-outline btn-sm" onclick="prepararFactura(@o.IdOrden)">Facturar Pedido</button>
+                                    }
+                                    else
+                                    {
+                                        <span class="muted">Cancelado</span>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</article>
+
+<div class="grid-2 mt-16">
+    <article class="card">
+        <h2>Comprobante Fiscal (CFDI 4.0)</h2>
+        <div id="invoicePreviewBody">
+            <p class="muted">Haz clic en <strong>Ver Factura</strong> en cualquiera de tus pedidos timbrados para consultar su UUID SAT, sello digital y datos fiscales.</p>
+        </div>
+    </article>
+
+    <article class="card">
+        <h2>Solicitar Factura de Mi Pedido</h2>
+        <p class="muted">Si alguno de tus pedidos aún no tiene factura, selecciona <strong>Facturar Pedido</strong> o captura su ID.</p>
+
+        <form asp-action="TimbrarCfdi" method="post" class="form-stack">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="origen" value="MisPedidos" />
+
+            <label>ID de Mi Pedido <input type="number" id="myCfdiOrdenId" name="IdOrden" required /></label>
+            <div class="grid-2-tight">
+                <label>RFC Receptor <input type="text" name="Rfc" required maxlength="13" placeholder="XAXX010101000" /></label>
+                <label>Código Postal Fiscal <input type="text" name="CodigoPostal" required maxlength="10" placeholder="06600" /></label>
+            </div>
+            <label>Razón Social o Nombre Completo <input type="text" name="RazonSocial" required placeholder="Nombre o Razón Social" /></label>
+            <div class="grid-2-tight">
+                <label>
+                    Régimen Fiscal SAT
+                    <select name="IdRegimenSat">
+                        @foreach (var r in Model.RegimenesSat)
+                        {
+                            <option value="@r.Id">@r.Texto</option>
+                        }
+                    </select>
+                </label>
+                <label>
+                    Uso CFDI
+                    <select name="IdUsoCfdi">
+                        @foreach (var u in Model.UsosCfdi)
+                        {
+                            <option value="@u.Id">@u.Texto</option>
+                        }
+                    </select>
+                </label>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Generar Mi Factura CFDI 4.0</button>
+        </form>
+    </article>
+</div>
+
+@section Scripts {
+    <script>
+        const misPedidos = @Html.Raw(JsonSerializer.Serialize(Model.Pedidos));
+
+        function prepararFactura(idOrden) {
+            document.getElementById("myCfdiOrdenId").value = idOrden;
+            document.getElementById("myCfdiOrdenId").focus();
+        }
+
+        function esc(v) {
+            return String(v ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+        }
+
+        function verFactura(idOrden) {
+            const ord = misPedidos.find(x => x.IdOrden === idOrden);
+            const box = document.getElementById("invoicePreviewBody");
+            if (!ord || !ord.UuidSatFiscal) {
+                box.innerHTML = '<p class="muted">Pedido sin factura timbrada.</p>';
+                return;
+            }
+            box.innerHTML = `
+                <div class="invoice-box">
+                    <div class="card-header-row">
+                        <strong>Factura ${esc(ord.SerieFactura)}-${esc(ord.FolioFactura)}</strong>
+                        <span class="tag tag-ok">${esc(ord.EstadoCfdi || "TIMBRADA_VIGENTE")}</span>
+                    </div>
+                    <p><strong>Pedido:</strong> ${esc(ord.FolioOrden)}</p>
+                    <p><strong>UUID SAT:</strong> <code>${esc(ord.UuidSatFiscal)}</code></p>
+                    <p><strong>RFC Receptor:</strong> ${esc(ord.RfcReceptor || "—")}<br/>
+                       <strong>Razón Social:</strong> ${esc(ord.RazonSocialReceptor || "—")}</p>
+                    <p><strong>Fecha de Timbrado:</strong> ${esc(ord.FechaTimbrado)}</p>
+                    <p><strong>Subtotal:</strong> $${Number(ord.SubtotalBruto).toFixed(2)} · <strong>IVA:</strong> $${Number(ord.TotalImpuestosIva).toFixed(2)} · <strong>Total:</strong> <strong>$${Number(ord.TotalNeto).toFixed(2)}</strong></p>
+                    <details class="mt-12">
+                        <summary class="muted">Sello Digital y Cadena Original</summary>
+                        <p class="muted"><strong>Sello:</strong> <code>${esc(ord.SelloDigitalCfdi)}</code></p>
+                        <p class="muted"><strong>Cadena:</strong> <code>${esc(ord.CadenaOriginalTimbre)}</code></p>
+                    </details>
+                </div>
+            `;
+        }
+    </script>
+}

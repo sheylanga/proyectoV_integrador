@@ -1,0 +1,55 @@
+@model DermaEcom.Mvc.Models.ViewModels.RastreoClienteVm
+@{
+    ViewData["Title"] = $"Rastreo de Pedido {Model.FolioOrden}";
+}
+
+<article class="card">
+    <div class="card-header-row">
+        <div>
+            <h2>Rastreo de Envío — @Model.FolioOrden</h2>
+            <p class="muted" style="margin:4px 0 0;">Estado actual de la orden: <strong>@Model.EstadoOrden</strong></p>
+        </div>
+        <a asp-controller="Pedidos" asp-action="MisPedidos" class="btn btn-outline btn-sm">← Volver a Mis Pedidos</a>
+    </div>
+
+    @if (string.IsNullOrWhiteSpace(Model.FolioDespacho))
+    {
+        <div class="delivery-box mt-12">
+            Tu pedido está confirmado y en preparación en CEDIS. En cuanto la paquetería recolecte el paquete aparecerá aquí tu guía y línea de tiempo.
+        </div>
+    }
+    else
+    {
+        <div class="profile-summary-grid mt-12">
+            <div class="profile-stat"><strong>Despacho:</strong><br /><code>@Model.FolioDespacho</code></div>
+            <div class="profile-stat"><strong>Paquetería:</strong><br />@Model.Transportista (@Model.ServicioEnvio)</div>
+            <div class="profile-stat"><strong>Guía de rastreo:</strong><br /><code>@(Model.NumeroGuiaTracking ?? "Pendiente")</code></div>
+            <div class="profile-stat"><strong>Entrega estimada:</strong><br />@(Model.FechaPromesaEntrega?.ToString("yyyy-MM-dd") ?? "2 a 7 días hábiles")</div>
+        </div>
+
+        <h3 class="mt-16">Línea de Tiempo de Eventos</h3>
+        @if (Model.Eventos.Count == 0)
+        {
+            <p class="muted">Sin eventos registrados aún en bitácora.</p>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Fecha / Hora</th><th>Estatus</th><th>Ubicación</th><th>Descripción</th></tr></thead>
+                    <tbody>
+                        @foreach (var ev in Model.Eventos)
+                        {
+                            <tr>
+                                <td>@ev.FechaHoraEvento.ToString("yyyy-MM-dd HH:mm")</td>
+                                <td><span class="tag @(ev.CodigoEstatusPaqueteria == "ENTREGADO" ? "tag-ok" : "tag-cold")">@ev.CodigoEstatusPaqueteria</span></td>
+                                <td>@ev.UbicacionCiudadEvento</td>
+                                <td>@ev.DescripcionEvento</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    }
+</article>

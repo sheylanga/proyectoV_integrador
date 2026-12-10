@@ -1,0 +1,61 @@
+@model DermaEcom.Mvc.Models.ViewModels.EntidadesDirectorioVm
+@{
+    ViewData["Title"] = "Directorio de 150 Modelos y Controladores";
+    var porEsquema = Model.Modelos.GroupBy(m => m.Schema).ToList();
+}
+
+<article class="card">
+    <div class="card-header-row">
+        <div>
+            <h2>Controladores 1-a-1 por Modelo (@Model.TotalModelos modelos)</h2>
+            <p class="muted" style="margin:4px 0 0;">
+                Cada entidad de <code>Models/Entities/</code> cuenta con su propio controlador CRUD independiente en <code>Controllers/Entities/</code>.
+            </p>
+        </div>
+        <span class="tag tag-ok">@Model.Modelos.Count mostrados</span>
+    </div>
+
+    <form method="get" class="form-row mt-12">
+        <input type="text" name="q" value="@Model.Filtro" placeholder="Buscar por esquema, tabla o controlador (ej. clientes, lotes, ordenes)..." />
+        <button type="submit" class="btn btn-primary btn-sm">Filtrar</button>
+        @if (!string.IsNullOrWhiteSpace(Model.Filtro))
+        {
+            <a asp-action="Index" class="btn btn-outline btn-sm">Limpiar</a>
+        }
+    </form>
+
+    @foreach (var grupo in porEsquema)
+    {
+        <div class="mt-16">
+            <h3 style="margin-bottom:8px;">Esquema <code>@grupo.Key</code> (@grupo.Count() controladores)</h3>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Modelo (Entidad)</th>
+                            <th>Tabla en BD</th>
+                            <th>Controlador MVC</th>
+                            <th>Activos</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var m in grupo)
+                        {
+                            <tr>
+                                <td><strong>@m.ModelName</strong></td>
+                                <td><code>@(m.Schema).@m.TableName</code></td>
+                                <td><code>@(m.ControllerName)Controller</code></td>
+                                <td><span class="tag">@m.TotalActivos</span></td>
+                                <td>
+                                    <a asp-controller="@m.ControllerName" asp-action="Index" class="btn btn-outline btn-sm">Listar</a>
+                                    <a asp-controller="@m.ControllerName" asp-action="Crear" class="btn btn-primary btn-sm">Nuevo</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</article>
